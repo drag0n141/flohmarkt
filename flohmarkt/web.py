@@ -7,7 +7,7 @@ from functools import wraps
 from zoneinfo import ZoneInfo
 
 from flask import Flask, flash, g, jsonify, redirect, request, session, url_for
-from flask_limiter import Limiter
+from flask_limiter import Limiter, RateLimitExceeded
 from flask_limiter.util import get_remote_address
 from flask_wtf import CSRFProtect
 from werkzeug.exceptions import HTTPException
@@ -83,6 +83,10 @@ def close_db(exception=None):
 
 @app.errorhandler(HTTPException)
 def http_error(error):
+    if isinstance(error, RateLimitExceeded):
+        error.description = (
+            "Zu viele Anfragen von diesem Internetanschluss. Bitte versuche es später erneut."
+        )
     if request.path.startswith(("/api/", "/admin/api/", "/webhooks/")):
         return jsonify(error=error.description), error.code
     return error
