@@ -4,7 +4,7 @@
 {% block content %}
 {% set link_hint = " {{link}} ist der persönliche Buchungslink. Fehlt der Platzhalter, wird der Link automatisch am Ende angehängt." if public_url else " Der Buchungslink ist inaktiv, solange PUBLIC_URL nicht gesetzt ist." %}
 <div class="tabs email-tabs" role="tablist" aria-label="E-Mail-Vorlage">
-{% for id, label in [('confirmation', 'Zahlungsbestätigung'), ('sepa', 'Überweisungs-Hinweis'), ('reminder', 'Zahlungserinnerung'), ('cancelled', 'Stornierung'), ('expired', 'Ablauf der Reservierung'), ('waitlist', 'Warteliste')] %}
+{% for id, label in [('confirmation', 'Zahlungsbestätigung'), ('sepa', 'Überweisungs-Hinweis'), ('reminder', 'Zahlungserinnerung'), ('cancelled', 'Stornierung'), ('expired', 'Ablauf der Reservierung'), ('waitlist', 'Warteliste'), ('waitlist_confirm', 'Warteliste: Bestätigung')] %}
 <button type="button" role="tab" id="tab-{{ id }}" aria-controls="email-{{ id }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ '0' if loop.first else '-1' }}">{{ label }}</button>
 {% endfor %}</div>
 
@@ -103,6 +103,12 @@
         nach einer ausgebuchten Phase wieder ein Tisch frei wird. Verfügbare Platzhalter:
         <code>{{ '{{anzahl}}' }}</code> (freie Tische), <code>{{ '{{link}}' }}</code> (Buchungsseite),
         <code>{{ '{{abmelden}}' }}</code> (Abmeldelink, wird sonst automatisch angehängt).
+    {% endcall %}
+
+    {% call notice('waitlist_confirm', 'Warteliste: Bestätigung') %}
+        Wird nach dem Eintragen auf der Warteliste verschickt. Erst nach dem Klick auf den Link ist
+        der Eintrag aktiv. Verfügbarer Platzhalter: <code>{{ '{{link}}' }}</code>
+        (Bestätigungslink, wird sonst automatisch angehängt).
     {% endcall %}
 
 {% endblock %}

@@ -67,7 +67,7 @@
                     {{ 'Deaktivieren' if v.active else 'Aktivieren' }}
                   </button>
                 </form>
-                <form method="post" onsubmit="return confirm('Code {{ v.code }} wirklich löschen?');">
+                <form method="post" data-confirm="Code {{ v.code }} wirklich löschen?">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <input type="hidden" name="action" value="delete">
                   <input type="hidden" name="voucher_id" value="{{ v.id }}">
