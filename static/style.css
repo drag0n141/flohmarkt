@@ -486,3 +486,7 @@ code { background: #f0f1f3; padding: 2px 6px; border-radius: 4px; font-size: 13p
 .legal-text { white-space: pre-line; line-height: 1.6; overflow-wrap: anywhere; }
 .legal-footer { padding: 0 16px 32px; text-align: center; font-size: 14px; }
 .legal-footer a { color: #536174; margin: 0 10px; }
+
+.waitlist-form { margin-top: 20px; padding-top: 20px; border-top: 1px solid #dfe5ec; }
+.waitlist-form[hidden] { display: none; }
+.waitlist-form h3 { margin: 0 0 8px; }
