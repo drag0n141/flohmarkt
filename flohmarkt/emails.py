@@ -8,6 +8,7 @@ from .utils import utcnow
 from .mailer import deliver_email
 from .database import get_setting, write_transaction
 from .events import display_deadline, reminder_due, reminder_lead
+from .links import booking_url
 
 DEFAULT_CONFIRMATION_SUBJECT = "Bestätigung: Tisch {{tisch}} beim Flohmarkt"
 DEFAULT_CONFIRMATION_BODY = """Hallo {{name}},
@@ -81,6 +82,9 @@ EMAIL_TEMPLATE_DEFAULTS = {
 }
 
 
+LINK_KINDS = ("confirmation", "sepa", "reminder")
+
+
 def render_email_template(template, **placeholders):
     result = template
     for key, value in placeholders.items():
@@ -101,6 +105,9 @@ def render_registration_email(db, kind, reg):
     """Render current templates with the registration's current details."""
     table = db.execute("SELECT number FROM tables WHERE id=?", (reg["table_id"],)).fetchone()
     subject, body = get_email_template(db, kind.split("-")[0])
+    link = booking_url(reg)
+    if link and kind in LINK_KINDS and "{{link}}" not in body:
+        body += "\n\nDeine Buchung ansehen: {{link}}"
     reason = reg["cancel_reason"]
     if not reason:
         body = re.sub(r"(?m)^\{\{grund\}\}[ \t]*\r?\n(?:\r?\n)?", "", body)
@@ -111,6 +118,7 @@ def render_registration_email(db, kind, reg):
         gutschein=reg["voucher_code"] or "",
         referenz=reg["payment_reference"] or "",
         frist=display_deadline(reg),
+        link=link,
         grund=f"Grund: {reason}" if reason else "",
     )
     return render_email_template(subject, **values), render_email_template(body, **values)
