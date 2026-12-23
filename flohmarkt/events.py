@@ -100,6 +100,13 @@ def configuration_ready(db):
     return True
 
 
+def free_table_count(db):
+    return db.execute(
+        "SELECT COUNT(*) FROM tables WHERE event_id=? AND active=1 AND status='free'",
+        (active_event_id(db),),
+    ).fetchone()[0]
+
+
 def booking_expiry(db, method, created_at):
     event = active_event(db)
     expiry = datetime.fromisoformat(created_at) + (

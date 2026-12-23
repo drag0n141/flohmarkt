@@ -6,6 +6,7 @@ from .database import get_db, write_transaction
 from .events import reminder_due, reminder_lead
 from .bookings import release_stale_holds
 from .emails import process_email_outbox, queue_email
+from .waitlist import notify_waitlist
 
 
 def send_sepa_reminders(db):
@@ -30,6 +31,7 @@ def _background_loop():
                 db = get_db()
                 release_stale_holds(db)
                 send_sepa_reminders(db)
+                notify_waitlist(db)
                 process_email_outbox(db)
         except Exception:
             app.logger.exception("Background maintenance failed")

@@ -17,6 +17,7 @@ from .utils import utcnow
 from .database import get_setting, write_transaction
 from .events import active_event, active_event_id, event_tariffs
 from .bookings import cancel_registration_locked
+from .waitlist import clear_waitlist
 
 # What the admin can carry over into the new event. Everything not listed here
 # is always reset, because it belongs to the event that just ended.
@@ -117,6 +118,7 @@ def archive_event(db, archive_name, new_name, keep):
             (now, event["id"]),
         )
 
+        clear_waitlist(db, event["id"])
         snapshot = build_event_snapshot(db, event["id"], archived_image)
         db.execute(
             "UPDATE events SET name=?, archived_at=?, snapshot=? WHERE id=? AND archived_at IS NULL",

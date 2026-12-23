@@ -5,6 +5,7 @@ from .utils import utcnow
 from .database import write_transaction
 from .events import active_event, active_event_id, booking_expiry, deadline_for, tariff_for
 from .emails import queue_cancellation_notice, queue_email
+from .waitlist import remove_waitlist_entry
 
 
 def reserve_voucher(db, code):
@@ -236,6 +237,11 @@ def finalize_paid_registration(db, registration_id, captures=None, *, manual_sep
             (now, registration_id),
         )
         queue_email(db, "confirmation", reg)
+        entry = db.execute(
+            "SELECT id FROM waitlist WHERE event_id=? AND email=?", (reg["event_id"], reg["email"])
+        ).fetchone()
+        if entry:
+            remove_waitlist_entry(db, entry["id"])
         return "booked"
 
 

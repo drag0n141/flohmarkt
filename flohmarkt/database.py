@@ -154,6 +154,18 @@ def init_db():
             snapshot TEXT  -- JSON copy of the content this event was run with
         )
     """)
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS waitlist (
+            id INTEGER PRIMARY KEY,
+            event_id INTEGER NOT NULL,
+            email TEXT NOT NULL COLLATE NOCASE,
+            created_at TEXT NOT NULL,
+            armed INTEGER NOT NULL DEFAULT 1,
+            notified_at TEXT,
+            notifications INTEGER NOT NULL DEFAULT 0,
+            UNIQUE(event_id, email)
+        )
+    """)
     # Exactly one event is active at a time; everything booked belongs to it.
     # Older databases get that event retroactively so existing registrations
     # stay visible instead of disappearing behind the archive filter.
