@@ -9,5 +9,5 @@
 <a class="{{ 'active' if endpoint == nav_active else '' }}" href="{{ url_for(endpoint) }}" {% if endpoint == nav_active %}aria-current="page"{% endif %}>{{ label }}</a>
 {% endfor %}
 {% endfor %}
-<div class="nav-account"><a href="{{ url_for('admin_logout') }}">Abmelden</a></div>
+<div class="nav-account"><form method="post" action="{{ url_for('admin_logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="secondary small">Abmelden</button></form></div>
 </nav>

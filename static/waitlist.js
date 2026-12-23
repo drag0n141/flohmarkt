@@ -21,7 +21,7 @@ if (waitlistForm) {
     try {
       await apiFetch('/api/waitlist', {email: email.value});
       email.value = '';
-      status.textContent = 'Du stehst auf der Warteliste. Wir melden uns, sobald ein Tisch frei wird.';
+      status.textContent = 'Fast geschafft: Bitte bestätige deinen Eintrag über den Link in der E-Mail, die wir dir schicken. Falls du schon bestätigt hast, musst du nichts weiter tun.';
     } catch (error) {
       status.className = 'hint error-text';
       status.textContent = error.message;

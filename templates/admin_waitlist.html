@@ -6,17 +6,17 @@
 <div class="card">
   <h2>{{ entries|length }} Einträge</h2>
   <p class="hint">Eintragen ist möglich, sobald alle Tische reserviert oder vergeben sind. Wird wieder
-    ein Tisch frei, bekommen alle dieselbe Nachricht, höchstens alle 6 Stunden. Nach einer bezahlten
+    ein Tisch frei, bekommen alle mit bestätigter Adresse dieselbe Nachricht, höchstens alle 6 Stunden. Unbestätigte Einträge werden nach 7 Tagen gelöscht. Nach einer bezahlten
     Buchung mit derselben Adresse und beim Archivieren wird der Eintrag gelöscht. Den Text änderst du
     unter <a href="{{ url_for('admin_emails') }}#email-waitlist">E-Mail-Texte</a>.</p>
   <div class="table-scroll"><table class="admin-table">
-    <thead><tr><th>E-Mail</th><th>Eingetragen</th><th>Zuletzt benachrichtigt</th><th>Aktion</th></tr></thead>
+    <thead><tr><th>E-Mail</th><th>Eingetragen</th><th>Bestätigt</th><th>Zuletzt benachrichtigt</th><th>Aktion</th></tr></thead>
     <tbody>{% for entry in entries %}
-    <tr><td>{{ entry.email }}</td><td>{{ entry.created_at|admin_datetime }}</td><td>{{ entry.notified_at|admin_datetime }}</td>
-      <td><form method="post" action="{{ url_for('admin_waitlist_delete', entry_id=entry.id) }}" onsubmit="return confirm('Eintrag von der Warteliste entfernen?');">
+    <tr><td>{{ entry.email }}</td><td>{{ entry.created_at|admin_datetime }}</td><td>{{ entry.confirmed_at|admin_datetime if entry.confirmed_at else 'ausstehend' }}</td><td>{{ entry.notified_at|admin_datetime }}</td>
+      <td><form method="post" action="{{ url_for('admin_waitlist_delete', entry_id=entry.id) }}" data-confirm="Eintrag von der Warteliste entfernen?">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="danger small">Entfernen</button></form></td></tr>
-    {% else %}<tr><td colspan="4">Niemand steht auf der Warteliste.</td></tr>{% endfor %}</tbody>
+    {% else %}<tr><td colspan="5">Niemand steht auf der Warteliste.</td></tr>{% endfor %}</tbody>
   </table></div>
 </div>
 {% endblock %}
