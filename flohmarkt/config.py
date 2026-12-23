@@ -51,7 +51,6 @@ if not ENABLED_PAYMENT_METHODS:
         f"[config] PAYMENT_METHODS={os.environ.get('PAYMENT_METHODS')!r} is empty/invalid – falling back to paypal,sepa."
     )
     ENABLED_PAYMENT_METHODS = ["paypal", "sepa"]
-DEFAULT_PAYMENT_METHOD = ENABLED_PAYMENT_METHODS[0]
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")

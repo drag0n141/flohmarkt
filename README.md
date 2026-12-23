@@ -21,8 +21,7 @@ uploaded floor plan with clickable markers), and pay the table fee — either
 directly via PayPal (server-side Orders API v2, table booked immediately on
 payment) or via bank transfer (SEPA), where the table is held for the configured payment period
 until an admin manually confirms the incoming payment. Which of the two
-payment methods are actually offered is configurable (see `PAYMENT_METHODS`
-below). Unpaid PayPal holds expire automatically after 10 minutes.
+payment methods are actually offered is configurable in the admin area. Unpaid PayPal holds expire automatically after 10 minutes.
 
 Discounted prices for members are handled via voucher codes rather than
 automatic detection. An admin area (`/admin`) shows all registrations, lets
@@ -64,6 +63,7 @@ the routes and starts the background thread. The application code lives in the
 | `events` | Active event, tariffs, deadlines |
 | `bookings` | Table, voucher and payment state changes |
 | `paypal` | PayPal API calls |
+| `payment_methods` | Offered payment methods |
 | `emails` | Templates and outbox |
 | `mailer` | SMTP delivery |
 | `bank` | Bank account and GiroCode |
@@ -81,7 +81,7 @@ monkeypatch to every module that uses the patched name.
 | Variable | Description | Default |
 |---|---|---|
 | `CURRENCY` | ISO currency code for PayPal | `EUR` |
-| `PAYMENT_METHODS` | Which payment methods to offer: `paypal,sepa`, `sepa`, or `paypal`; invalid/empty falls back to both | `paypal,sepa` |
+| `PAYMENT_METHODS` | Initial payment methods (`paypal,sepa`, `sepa`, or `paypal`), imported once on first start; afterwards managed in `/admin/pricing` | `paypal,sepa` |
 | `PAYPAL_CLIENT_ID` | PayPal REST app Client ID | — |
 | `PAYPAL_CLIENT_SECRET` | PayPal REST app Secret | — |
 | `PAYPAL_MODE` | `sandbox` or `live` | `sandbox` |
@@ -105,16 +105,14 @@ offering bank transfers so visitors can receive the bank details.
 
 ## Which payment methods are offered
 
-Controlled by `PAYMENT_METHODS` (comma-separated, e.g. `paypal,sepa` for
-both, `sepa` for bank transfer only, `paypal` for PayPal only). With both
-enabled, visitors see a choice on the registration form; with only one
-enabled, the choice is hidden entirely and that method is used
-automatically — no code change needed, just restart the app with the new
-value. An invalid or empty value falls back to both being enabled.
+Choose PayPal, bank transfer or both under **Preise & Fristen** (`/admin/pricing`).
+Changes apply immediately without a restart; at least one method stays enabled.
+PayPal can only be enabled when `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` are set.
+Existing reservations keep their payment method and can still be paid after it has
+been disabled. The selection is kept when an event is archived.
 
-Note this is set once via the environment, not toggleable per-request from
-the admin UI — changing it requires updating `.env` (or the ConfigMap, in
-Kubernetes) and restarting the app.
+`PAYMENT_METHODS` is imported once, on the first start with this version, and ignored
+afterwards. It can be removed from the deployment after that start.
 
 ## Bank transfer (SEPA) as a payment option
 

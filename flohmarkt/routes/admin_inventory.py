@@ -21,6 +21,13 @@ from ..utils import (
     utcnow,
 )
 from ..database import get_db, get_setting, set_setting, write_transaction
+from ..bank import bank_account
+from ..payment_methods import (
+    PAYMENT_METHOD_LABELS,
+    enabled_payment_methods,
+    paypal_configured,
+    save_payment_methods,
+)
 from ..events import (
     active_event,
     active_event_id,
@@ -73,6 +80,8 @@ def admin_pricing():
                         "UPDATE events SET sepa_hold_hours=?,payment_cutoff=? WHERE id=?",
                         (hours, cutoff or None, event["id"]),
                     )
+                elif action == "payment_methods":
+                    save_payment_methods(db, request.form.getlist("methods"))
                 elif action == "reminder":
                     duration = bounded_int(request.form.get("reminder_duration"), 0, 8760)
                     unit = request.form.get("reminder_unit")
@@ -178,6 +187,10 @@ def render_pricing(db):
         assignments=assignments,
         ready=configuration_ready(db),
         cutoff=cutoff,
+        method_labels=PAYMENT_METHOD_LABELS,
+        enabled_methods=enabled_payment_methods(db),
+        paypal_ready=paypal_configured(),
+        has_bank_account=bank_account(db) is not None,
         currency=CURRENCY,
     )
 

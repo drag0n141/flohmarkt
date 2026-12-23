@@ -10,8 +10,6 @@ from ..config import (
     CURRENCY,
     DEFAULT_EVENT_INFO,
     DEFAULT_EVENT_TITLE,
-    DEFAULT_PAYMENT_METHOD,
-    ENABLED_PAYMENT_METHODS,
     PAYPAL_CLIENT_ID,
 )
 from ..web import app, browser_owner, limiter, owns_registration
@@ -27,6 +25,7 @@ from ..events import (
     tariff_for,
 )
 from ..bookings import release_stale_holds, reserve_voucher
+from ..payment_methods import enabled_payment_methods
 from ..paypal import paypal_get_order
 from ..bank import transfer_details
 from ..emails import queue_email
@@ -41,11 +40,17 @@ def index():
     event_title = get_setting(db, "event_title", DEFAULT_EVENT_TITLE)
     event_info = get_setting(db, "event_info", DEFAULT_EVENT_INFO)
     faq_items = db.execute("SELECT id, question, answer FROM faq ORDER BY id").fetchall()
+    methods = enabled_payment_methods(db)
+    own = owned_current_booking(db)
+    unfinished_paypal = bool(
+        own and own["payment_method"] == "paypal" and own["status"] == "pending"
+    )
     return render_template(
         "index.html",
         currency=CURRENCY,
         paypal_client_id=PAYPAL_CLIENT_ID,
-        payment_methods_enabled=ENABLED_PAYMENT_METHODS,
+        load_paypal="paypal" in methods or unfinished_paypal,
+        payment_methods_enabled=methods,
         sepa_hold_hours=active_event(db)["sepa_hold_hours"],
         event_title=event_title,
         event_info=event_info,
@@ -136,11 +141,12 @@ def api_register():
     phone = text_field(data, "phone", 50)
     table_number = positive_id(data, "table")
     voucher_input = text_field(data, "voucher", 128)
-    payment_method = text_field(data, "payment_method", 20) or DEFAULT_PAYMENT_METHOD
-    if payment_method not in ENABLED_PAYMENT_METHODS:
-        raise BadRequest("Diese Zahlungsart ist nicht verfügbar.")
-    owner = browser_owner()
     db = get_db()
+    methods = enabled_payment_methods(db)
+    payment_method = text_field(data, "payment_method", 20) or methods[0]
+    if payment_method not in methods:
+        raise BadRequest("Diese Zahlungsart ist nicht verfügbar. Bitte lade die Seite neu.")
+    owner = browser_owner()
     release_stale_holds(db)
     with write_transaction(db):
         if "event_id" in data and data["event_id"] != active_event_id(db):

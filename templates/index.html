@@ -143,7 +143,7 @@
 
 </main>
 {% include "_legal_footer.html" %}
-{% if paypal_client_id and 'paypal' in payment_methods_enabled %}
+{% if paypal_client_id and load_paypal %}
 <script id="paypal-sdk" data-sdk-src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&amp;currency={{ currency }}" src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&amp;currency={{ currency }}" async></script>
 {% endif %}
 </body>

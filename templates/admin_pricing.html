@@ -5,6 +5,19 @@
 <p>Für „{{ event.name }}“. Änderungen gelten für neue Buchungen.</p>
 {% if not ready %}<p class="notice error">Die öffentliche Buchung ist noch nicht verfügbar. Hinterlege eine Zahlungsfrist und mindestens einen aktiven Tisch mit aktivem öffentlichem Tarif. Eine abgelaufene Buchungsfrist muss angepasst werden.</p>{% else %}<p class="notice">Die Buchung ist eingerichtet.</p>{% endif %}
 <section class="card form-card">
+<h2>Zahlungsarten</h2>
+{% if 'paypal' in enabled_methods and not paypal_ready %}<p class="notice error">PayPal ist aktiv, aber die Zugangsdaten <code>PAYPAL_CLIENT_ID</code> und <code>PAYPAL_CLIENT_SECRET</code> fehlen. Zahlungen sind so nicht möglich.</p>{% endif %}
+{% if 'sepa' in enabled_methods and not has_bank_account %}<p class="notice error">Überweisung ist aktiv, aber es ist keine <a href="{{ url_for('admin_bank') }}">Bankverbindung</a> hinterlegt. Besucher sehen dann weder Kontodaten noch GiroCode auf der Buchungsseite.</p>{% endif %}
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="event_id" value="{{ event.id }}"><input type="hidden" name="action" value="payment_methods">
+{% set methods_submitted = request.form.get('action') == 'payment_methods' %}
+<div class="checkbox-list">{% for method, label in method_labels.items() %}
+<label class="radio-inline"><input type="checkbox" name="methods" value="{{ method }}" {% if method in (request.form.getlist('methods') if methods_submitted else enabled_methods) %}checked{% endif %}>{{ label }}</label>
+{% endfor %}</div>
+<p class="hint">Mindestens eine Zahlungsart muss aktiv sein. Beim Abschalten bleiben bestehende Reservierungen gültig und können noch bezahlt werden. PayPal benötigt Zugangsdaten in den Umgebungsvariablen.</p>
+<div class="form-actions"><button type="reset" class="secondary">Zurücksetzen</button><button type="submit">Zahlungsarten speichern</button></div>
+</form></section>
+<section class="card form-card">
 <h2>Zahlungsfrist bei Überweisung</h2>
 <form method="post">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="event_id" value="{{ event.id }}"><input type="hidden" name="action" value="deadline">
