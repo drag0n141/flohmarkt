@@ -4,7 +4,7 @@ from .config import CURRENCY
 from .utils import utcnow
 from .database import write_transaction
 from .events import active_event, active_event_id, booking_expiry, deadline_for, tariff_for
-from .emails import queue_email
+from .emails import queue_cancellation_notice, queue_email
 
 
 def reserve_voucher(db, code):
@@ -63,6 +63,16 @@ def cancel_registration_locked(db, reg):
     return True
 
 
+def cancel_with_notice_locked(db, reg, reason):
+    """Cancel on behalf of the organizer and inform the participant."""
+    if not cancel_registration_locked(db, reg):
+        return False
+    db.execute("UPDATE registrations SET cancel_reason=? WHERE id=?", (reason or None, reg["id"]))
+    updated = db.execute("SELECT * FROM registrations WHERE id=?", (reg["id"],)).fetchone()
+    queue_cancellation_notice(db, "cancelled", updated)
+    return True
+
+
 def updated_table_number(db, reg):
     return db.execute("SELECT number FROM tables WHERE id=?", (reg["table_id"],)).fetchone()[0]
 
@@ -103,6 +113,12 @@ def restore_registration_locked(db, reg, form):
     # Money that arrived after the hold expired (bank transfer) can be recorded
     # in the same step instead of restoring first and confirming afterwards.
     paid = bool(reg["payment_received_at"]) or form.get("payment_received") == "yes"
+    db.execute("UPDATE registrations SET cancel_reason=NULL WHERE id=?", (reg["id"],))
+    db.execute(
+        "UPDATE email_outbox SET cancelled_at=? WHERE registration_id=? AND sent_at IS NULL "
+        "AND cancelled_at IS NULL AND (kind LIKE 'cancelled%' OR kind LIKE 'expired%')",
+        (now, reg["id"]),
+    )
     if paid:
         db.execute(
             "UPDATE registrations SET status='paid', table_id=?, payment_review=0, expires_at=NULL, "
@@ -133,8 +149,9 @@ def release_stale_holds(db):
         now = utcnow()
         pending = db.execute("SELECT * FROM registrations WHERE status='pending'").fetchall()
         for reg in pending:
-            if deadline_for(reg) <= now:
-                cancel_registration_locked(db, reg)
+            if deadline_for(reg) <= now and cancel_registration_locked(db, reg):
+                if reg["payment_method"] == "sepa" and not reg["payment_received_at"]:
+                    queue_cancellation_notice(db, "expired", reg)
 
 
 def finalize_paid_registration(db, registration_id, captures=None, *, manual_sepa=False):

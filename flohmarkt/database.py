@@ -101,6 +101,7 @@ def init_db():
         "payment_received_at": "TEXT",
         "payment_review": "INTEGER NOT NULL DEFAULT 0",
         "event_id": "INTEGER",
+        "cancel_reason": "TEXT",
     }
     for column, definition in additions.items():
         if column not in reg_cols:

@@ -13,6 +13,7 @@ from ..database import get_db, get_setting, write_transaction
 from ..events import active_event, active_event_id, deadline_for, display_deadline, tariff_for
 from ..bookings import (
     cancel_registration_locked,
+    cancel_with_notice_locked,
     finalize_paid_registration,
     free_table_by_number,
     participant_rows,
@@ -291,12 +292,25 @@ def admin_edit_registration(registration_id):
 @login_required
 def admin_cancel(registration_id):
     db = get_db()
+    notify = request.form.get("notify") == "yes"
+    try:
+        reason = text_field(request.form, "reason", 300)
+    except BadRequest:
+        flash_error("Der Stornogrund darf höchstens 300 Zeichen und keine Zeilenumbrüche enthalten.")
+        return redirect(url_for("admin_dashboard"))
     with write_transaction(db):
         reg = db.execute("SELECT * FROM registrations WHERE id=?", (registration_id,)).fetchone()
         if reg is not None and reg["event_id"] != active_event_id(db):
             flash_error(ARCHIVED_REGISTRATION_MESSAGE)
-        elif reg and cancel_registration_locked(db, reg):
-            flash("Tisch wurde freigegeben. Bereits eingegangene Zahlungen bitte separat klären.")
+        elif reg and (
+            cancel_with_notice_locked(db, reg, reason)
+            if notify
+            else cancel_registration_locked(db, reg)
+        ):
+            flash(
+                "Tisch wurde freigegeben. Bereits eingegangene Zahlungen bitte separat klären."
+                + (" Der Teilnehmer wird per E-Mail informiert." if notify else "")
+            )
         else:
             flash_error("Diese Registrierung ist bereits storniert oder existiert nicht.")
     return redirect(url_for("admin_dashboard"))

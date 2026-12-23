@@ -1,20 +1,11 @@
-import smtplib
-import ssl
+import re
 import time
 import uuid
-from email.message import EmailMessage
 
-from .config import (
-    CURRENCY,
-    SMTP_FROM,
-    SMTP_HOST,
-    SMTP_PASSWORD,
-    SMTP_PORT,
-    SMTP_USER,
-    SMTP_USE_TLS,
-)
+from .config import CURRENCY, SMTP_HOST
 from .web import app
 from .utils import utcnow
+from .mailer import deliver_email
 from .database import get_setting, write_transaction
 from .events import display_deadline, reminder_due, reminder_lead
 
@@ -61,10 +52,32 @@ Falls du bereits überwiesen hast, kannst du diese Nachricht ignorieren.
 
 Bis zum Flohmarkt!"""
 
+DEFAULT_CANCELLED_SUBJECT = "Stornierung: Tisch {{tisch}} beim Flohmarkt"
+DEFAULT_CANCELLED_BODY = """Hallo {{name}},
+
+deine Buchung für Tisch {{tisch}} wurde storniert.
+
+{{grund}}
+
+Falls du bereits bezahlt hast, klären wir die Erstattung separat mit dir.
+
+Bei Fragen antworte einfach auf diese E-Mail."""
+
+DEFAULT_EXPIRED_SUBJECT = "Reservierung abgelaufen: Tisch {{tisch}} beim Flohmarkt"
+DEFAULT_EXPIRED_BODY = """Hallo {{name}},
+
+für deine Reservierung von Tisch {{tisch}} ist bis {{frist}} keine Zahlung bei uns eingegangen. Der Tisch wurde deshalb wieder freigegeben.
+
+Bitte überweise den Betrag jetzt nicht mehr. Falls du bereits überwiesen hast, antworte auf diese E-Mail, dann klären wir das.
+
+Wenn noch Tische frei sind, kannst du gerne neu buchen."""
+
 EMAIL_TEMPLATE_DEFAULTS = {
     "confirmation": (DEFAULT_CONFIRMATION_SUBJECT, DEFAULT_CONFIRMATION_BODY),
     "sepa": (DEFAULT_SEPA_SUBJECT, DEFAULT_SEPA_BODY),
     "reminder": (DEFAULT_REMINDER_SUBJECT, DEFAULT_REMINDER_BODY),
+    "cancelled": (DEFAULT_CANCELLED_SUBJECT, DEFAULT_CANCELLED_BODY),
+    "expired": (DEFAULT_EXPIRED_SUBJECT, DEFAULT_EXPIRED_BODY),
 }
 
 
@@ -76,9 +89,8 @@ def render_email_template(template, **placeholders):
 
 
 def get_email_template(db, kind):
-    """kind: 'confirmation' or 'sepa'. Returns (subject, body) – whatever the
-    admin has customized via /admin/emails, falling back to the built-in
-    defaults above if not."""
+    """Returns (subject, body) – whatever the admin has customized via
+    /admin/emails, falling back to the built-in defaults above if not."""
     default_subject, default_body = EMAIL_TEMPLATE_DEFAULTS[kind]
     subject = get_setting(db, f"email_{kind}_subject", default_subject)
     body = get_setting(db, f"email_{kind}_body", default_body)
@@ -88,7 +100,10 @@ def get_email_template(db, kind):
 def render_registration_email(db, kind, reg):
     """Render current templates with the registration's current details."""
     table = db.execute("SELECT number FROM tables WHERE id=?", (reg["table_id"],)).fetchone()
-    subject, body = get_email_template(db, kind)
+    subject, body = get_email_template(db, kind.split("-")[0])
+    reason = reg["cancel_reason"]
+    if not reason:
+        body = re.sub(r"(?m)^\{\{grund\}\}[ \t]*\r?\n(?:\r?\n)?", "", body)
     values = dict(
         name=reg["name"],
         tisch=table["number"],
@@ -96,6 +111,7 @@ def render_registration_email(db, kind, reg):
         gutschein=reg["voucher_code"] or "",
         referenz=reg["payment_reference"] or "",
         frist=display_deadline(reg),
+        grund=f"Grund: {reason}" if reason else "",
     )
     return render_email_template(subject, **values), render_email_template(body, **values)
 
@@ -116,21 +132,13 @@ def queue_email(db, kind, reg):
     )
 
 
-def deliver_email(row):
-    msg = EmailMessage()
-    msg["Subject"] = row["subject"]
-    msg["From"] = SMTP_FROM
-    msg["To"] = row["recipient"]
-    # Reuse a stable Message-ID on retries, including after a worker crash.
-    domain = SMTP_FROM.rsplit("@", 1)[-1] or "localhost"
-    msg["Message-ID"] = f"<flohmarkt-{row['registration_id']}-{row['kind']}@{domain}>"
-    msg.set_content(row["body"])
-    with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10) as smtp:
-        if SMTP_USE_TLS:
-            smtp.starttls(context=ssl.create_default_context())
-        if SMTP_USER:
-            smtp.login(SMTP_USER, SMTP_PASSWORD)
-        smtp.send_message(msg)
+def queue_cancellation_notice(db, kind, reg):
+    """A restored booking can be cancelled again, so repeated notices get their own kind."""
+    previous = db.execute(
+        "SELECT COUNT(*) FROM email_outbox WHERE registration_id=? AND (kind=? OR kind LIKE ?)",
+        (reg["id"], kind, f"{kind}-%"),
+    ).fetchone()[0]
+    queue_email(db, f"{kind}-{previous + 1}" if previous else kind, reg)
 
 
 def process_email_outbox(db, limit=20):
