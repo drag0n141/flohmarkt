@@ -98,7 +98,7 @@
     <p>Dein Tisch ist bis <strong id="pay-deadline"></strong> reserviert. Bitte schließe die Zahlung ab, um ihn verbindlich zu buchen.</p>
     <p class="countdown">Verbleibende Zeit: <strong id="pay-countdown" role="timer"></strong></p>
     <div class="booking-summary"><dl><div><dt>Tisch</dt><dd id="pay-table-label"></dd></div><div><dt>Zahlungsart</dt><dd>PayPal</dd></div><div class="summary-total"><dt>Gesamtbetrag</dt><dd id="pay-price-label"></dd></div></dl></div>
-    <div id="paypal-button-container"></div>
+    <div id="paypal-button-container"{% if paypal_client_id and load_paypal %} data-sdk-src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&amp;currency={{ currency }}"{% endif %}></div>
     <p id="pay-error" class="error" role="alert"></p>
     <div class="booking-form-actions"><button id="reload-paypal" type="button" class="secondary" hidden>PayPal erneut laden</button><button id="retry-payment" type="button" class="secondary">Buchungsstatus prüfen</button></div>
   </section>
@@ -143,8 +143,5 @@
 
 </main>
 {% include "_legal_footer.html" %}
-{% if paypal_client_id and load_paypal %}
-<script id="paypal-sdk" data-sdk-src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&amp;currency={{ currency }}" src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&amp;currency={{ currency }}" async></script>
-{% endif %}
 </body>
 </html>

@@ -23,6 +23,7 @@ let countdownTimer;
 let clockOffset = 0;
 let paypalGeneration = 0;
 let paypalButtons = null;
+let paypalSdk = null;
 let checking = false;
 let submitting = false;
 let capturing = false;
@@ -318,6 +319,32 @@ byId('reg-form').addEventListener('submit', async event => {
   }
 });
 
+function loadPaypalSdk() {
+  if (window.paypal) return Promise.resolve();
+  if (paypalSdk) return paypalSdk;
+  const source = byId('paypal-button-container').dataset.sdkSrc;
+  if (!source) return Promise.reject(new Error('PayPal ist momentan nicht verfügbar. Bitte kontaktiere den Veranstalter.'));
+  paypalSdk = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    const fail = () => {
+      clearTimeout(timeout);
+      script.remove();
+      paypalSdk = null;
+      reject(new Error('PayPal konnte nicht geladen werden. Bitte versuche es erneut. Deine Reservierung bleibt bis zur angegebenen Frist bestehen.'));
+    };
+    const timeout = setTimeout(fail, 15000);
+    script.src = source;
+    script.onload = () => {
+      if (!window.paypal) return fail();
+      clearTimeout(timeout);
+      resolve();
+    };
+    script.onerror = fail;
+    document.head.appendChild(script);
+  });
+  return paypalSdk;
+}
+
 async function renderPaypalButtons() {
   const generation = ++paypalGeneration;
   const registrationId = booking.registration_id;
@@ -327,12 +354,22 @@ async function renderPaypalButtons() {
     paypalButtons = null;
   }
   if (generation !== paypalGeneration || currentStep !== 'pay') return;
-  byId('paypal-button-container').replaceChildren();
+  const container = byId('paypal-button-container');
+  container.replaceChildren();
   byId('reload-paypal').hidden = true;
   if (!window.paypal) {
-    byId('pay-error').textContent = 'PayPal konnte nicht geladen werden. Bitte versuche es erneut. Deine Reservierung bleibt bis zur angegebenen Frist bestehen.';
-    byId('reload-paypal').hidden = false;
-    return;
+    container.textContent = 'PayPal wird geladen …';
+    try {
+      await loadPaypalSdk();
+    } catch (error) {
+      if (generation !== paypalGeneration || currentStep !== 'pay') return;
+      container.replaceChildren();
+      byId('pay-error').textContent = error.message;
+      byId('reload-paypal').hidden = false;
+      return;
+    }
+    if (generation !== paypalGeneration || currentStep !== 'pay') return;
+    container.replaceChildren();
   }
   byId('pay-error').textContent = '';
   try {
@@ -418,25 +455,9 @@ checkButtons.forEach(id => byId(id).addEventListener('click', checkBooking));
 byId('reload-paypal').addEventListener('click', async () => {
   const button = byId('reload-paypal');
   button.disabled = true;
-  try {
-    if (!window.paypal) {
-      const original = byId('paypal-sdk');
-      if (!original) throw new Error('PayPal ist momentan nicht verfügbar. Bitte kontaktiere den Veranstalter.');
-      await new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        const timeout = setTimeout(() => {script.remove(); reject(new Error('PayPal konnte nicht geladen werden. Bitte versuche es später erneut.'));}, 15000);
-        script.src = original.dataset.sdkSrc;
-        script.onload = () => {clearTimeout(timeout); resolve();};
-        script.onerror = () => {clearTimeout(timeout); script.remove(); reject(new Error('PayPal konnte nicht geladen werden. Bitte prüfe deine Verbindung.'));};
-        document.head.appendChild(script);
-      });
-    }
-    await renderPaypalButtons();
-  } catch (error) { byId('pay-error').textContent = error.message; }
+  try { await renderPaypalButtons(); }
   finally { button.disabled = false; }
 });
-const sdk = byId('paypal-sdk');
-if (sdk) sdk.addEventListener('load', () => {if (currentStep === 'pay') renderPaypalButtons();});
 
 byId('copy-reference').addEventListener('click', async () => {
   const input = byId('sepa-reference-label');

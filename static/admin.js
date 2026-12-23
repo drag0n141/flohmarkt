@@ -20,6 +20,21 @@ document.querySelectorAll('form[data-tariff-form]').forEach(form => {
   visibility?.addEventListener('change', update);
   update();
 });
+document.querySelectorAll('[data-legal-template]').forEach(box => {
+  const form = box.parentElement.querySelector('form');
+  const field = form.querySelector('textarea');
+  const update = () => {box.hidden = field.value.trim() !== '';};
+  box.querySelector('button').addEventListener('click', () => {
+    field.value = box.querySelector('template').content.textContent;
+    update();
+    field.focus();
+    field.setSelectionRange(0, 0);
+    field.scrollTop = 0;
+  });
+  field.addEventListener('input', update);
+  form.addEventListener('reset', () => setTimeout(update));
+  update();
+});
 const tabs = [...document.querySelectorAll('.email-tabs [role=tab]')];
 function selectTab(tab) {
   tabs.forEach(item => {
