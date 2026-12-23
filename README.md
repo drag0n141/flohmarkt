@@ -256,8 +256,8 @@ upgrades from the legacy schema.
 The Node tests exercise frontend request construction and payment-state changes
 with a lightweight DOM stub; they do not test browser rendering or the real
 PayPal SDK. Run these commands before merging or publishing an image.
-The existing image workflow does not yet run this suite automatically; adding
-the test job requires permission to edit `.github/workflows/docker-publish.yml`.
+The GitHub workflow runs this suite for every pull request. The image is only
+built and published after the tests have passed.
 
 
 Optional DOM interaction checks use the actual Flask-rendered page with jsdom:
