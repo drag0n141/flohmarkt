@@ -9,4 +9,5 @@ from . import (
     legal,
     payments,
     public,
+    waitlist,
 )

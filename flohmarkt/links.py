@@ -5,6 +5,7 @@ from itsdangerous import BadSignature, URLSafeSerializer
 from .config import PUBLIC_URL, SECRET_KEY
 
 BOOKING_SALT = "booking-link"
+WAITLIST_SALT = "waitlist-link"
 
 
 def _serializer(salt):
@@ -35,3 +36,17 @@ def booking_from_token(db, token):
         (registration_id,),
     ).fetchone()
     return reg if reg and _fingerprint(reg["email"]) == fingerprint else None
+
+
+def waitlist_url(entry):
+    token = _serializer(WAITLIST_SALT).dumps([entry["id"], _fingerprint(entry["email"])])
+    return f"{PUBLIC_URL}/warteliste/{token}"
+
+
+def waitlist_entry_from_token(db, token):
+    try:
+        entry_id, fingerprint = _serializer(WAITLIST_SALT).loads(token)
+    except (BadSignature, ValueError, TypeError):
+        return None
+    entry = db.execute("SELECT * FROM waitlist WHERE id=?", (entry_id,)).fetchone()
+    return entry if entry and _fingerprint(entry["email"]) == fingerprint else None

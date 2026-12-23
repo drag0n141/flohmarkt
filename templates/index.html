@@ -7,6 +7,7 @@
 <title>{{ event_title }} – Tisch buchen</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+{% if waitlist_enabled %}<script src="{{ url_for('static', filename='waitlist.js') }}" defer></script>{% endif %}
 </head>
 <body class="booking-body"
       data-event-id="{{ event_id }}"
@@ -51,6 +52,15 @@
     </div>
     <div id="grid" class="public-table-grid" aria-label="Tischliste"></div>
     <p id="tables-error" class="error" role="alert"></p>
+    {% if waitlist_enabled %}
+    <form id="waitlist-form" class="waitlist-form" hidden>
+      <h3>Auf die Warteliste setzen</h3>
+      <p class="hint">Wird wieder ein Tisch frei, schreiben wir allen auf der Warteliste. Wer zuerst bucht, bekommt den Tisch. Du kannst dich jederzeit abmelden.{% if ('legal_privacy', 'Datenschutz') in legal_pages %} <a href="{{ url_for('legal_privacy') }}" target="_blank" rel="noopener">Datenschutzhinweise</a>{% endif %}</p>
+      <label>E-Mail<input type="email" id="waitlist-email" autocomplete="email" maxlength="254" required></label>
+      <button type="submit" id="waitlist-submit">Eintragen</button>
+      <p id="waitlist-status" role="status" class="hint"></p>
+    </form>
+    {% endif %}
   </section>
 
   <section id="step-form" class="card" hidden aria-labelledby="form-heading">

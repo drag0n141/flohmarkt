@@ -30,6 +30,7 @@ from ..bookings import release_stale_holds, reserve_voucher
 from ..paypal import paypal_get_order
 from ..bank import transfer_details
 from ..emails import queue_email
+from ..waitlist import waitlist_enabled
 from .payments import paypal_unavailable, record_completed_order
 
 
@@ -50,6 +51,7 @@ def index():
         event_info=event_info,
         faq_items=faq_items,
         booking_ready=configuration_ready(db),
+        waitlist_enabled=waitlist_enabled(),
         event_id=active_event_id(db),
     )
 
