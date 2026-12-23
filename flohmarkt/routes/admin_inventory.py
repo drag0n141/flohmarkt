@@ -6,14 +6,13 @@ from zoneinfo import ZoneInfo
 
 from flask import flash, jsonify, redirect, render_template, request, url_for
 from werkzeug.exceptions import BadRequest
-from werkzeug.utils import secure_filename
 
 from ..config import CURRENCY, UPLOAD_FOLDER
 from ..web import app, flash_error, login_required
 from ..utils import (
     allowed_file,
     bounded_int,
-    is_valid_image,
+    clean_image,
     json_object,
     money_cents,
     positive_id,
@@ -380,9 +379,10 @@ def admin_floorplan():
     if request.method == "POST":
         file = request.files.get("floorplan")
         if file and file.filename and allowed_file(file.filename):
-            file_bytes = file.read()
-            if not is_valid_image(file_bytes):
-                flash_error("Die Datei ist kein gültiges Bild.")
+            try:
+                file_bytes, ext = clean_image(file.read())
+            except BadRequest as exc:
+                flash_error(exc.description)
                 return redirect(url_for("admin_floorplan"))
 
             old_image = get_setting(db, "floorplan_image")
@@ -390,7 +390,6 @@ def admin_floorplan():
                 old_path = os.path.join(UPLOAD_FOLDER, old_image)
                 if os.path.exists(old_path):
                     os.remove(old_path)
-            ext = secure_filename(file.filename).rsplit(".", 1)[1].lower()
             filename = f"floorplan.{ext}"
             with open(os.path.join(UPLOAD_FOLDER, filename), "wb") as f:
                 f.write(file_bytes)

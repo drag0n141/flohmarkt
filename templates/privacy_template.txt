@@ -24,7 +24,7 @@ PayPal ist für die eigene Verarbeitung selbst verantwortlich und kann Daten auc
 {%- if waitlist %}
 
 4. Warteliste
-Trägst du dich in die Warteliste ein, speichern wir deine E-Mail-Adresse und benachrichtigen dich, wenn wieder ein Tisch frei ist. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit für die Zukunft widerrufen, am einfachsten über den Abmeldelink in jeder Benachrichtigung.
+Trägst du dich in die Warteliste ein, speichern wir deine E-Mail-Adresse und schicken dir eine Nachricht mit einem Bestätigungslink. Erst nach deiner Bestätigung benachrichtigen wir dich, wenn wieder ein Tisch frei ist. Ohne Bestätigung löschen wir den Eintrag nach 7 Tagen. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit für die Zukunft widerrufen, am einfachsten über den Abmeldelink in jeder Benachrichtigung.
 Wir löschen den Eintrag, wenn du dich abmeldest, wenn du mit derselben Adresse einen Tisch gebucht und bezahlt hast, spätestens aber mit dem Abschluss der Veranstaltung in unserem Buchungssystem.
 {%- endif %}
 
@@ -39,7 +39,7 @@ Zugriff haben nur die Personen, die den Flohmarkt organisieren oder die Seite te
 [Falls ein Dienstleister Daten außerhalb der EU verarbeitet: Land und Grundlage der Übermittlung nennen]
 
 {{ 7 if waitlist else 6 }}. Speicherdauer
-Buchungsdaten löschen wir [Frist, z. B. 6 Monate] nach der Veranstaltung. Daten, die wir aus steuerlichen Gründen aufbewahren müssen, löschen wir nach Ablauf der gesetzlichen Fristen.
+Buchungsdaten löschen wir [Frist, z. B. 6 Monate] nach der Veranstaltung. Den Inhalt der an dich verschickten E-Mails löschen wir in unserem Buchungssystem nach 90 Tagen. Daten, die wir aus steuerlichen Gründen aufbewahren müssen, löschen wir nach Ablauf der gesetzlichen Fristen.
 
 {{ 8 if waitlist else 7 }}. Deine Rechte
 Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. Eine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen. Eine Nachricht an die oben genannte Adresse genügt.

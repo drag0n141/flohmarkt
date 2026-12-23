@@ -174,6 +174,18 @@ def init_db():
             UNIQUE(event_id, email)
         )
     """)
+    waitlist_cols = [r[1] for r in db.execute("PRAGMA table_info(waitlist)")]
+    if "confirmed_at" not in waitlist_cols:
+        db.execute("ALTER TABLE waitlist ADD COLUMN confirmed_at TEXT")
+        db.execute("ALTER TABLE waitlist ADD COLUMN confirm_sent_at TEXT")
+        db.execute("UPDATE waitlist SET confirmed_at=created_at")
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS admin_sessions (
+            token_hash TEXT PRIMARY KEY,
+            password_key TEXT NOT NULL,
+            expires_at TEXT NOT NULL
+        )
+    """)
     # Exactly one event is active at a time; everything booked belongs to it.
     # Older databases get that event retroactively so existing registrations
     # stay visible instead of disappearing behind the archive filter.
