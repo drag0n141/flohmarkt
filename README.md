@@ -55,7 +55,7 @@ source venv/bin/activate
 pip install -r requirements.txt
 
 export SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))")
-export ADMIN_PASSWORD=demo SESSION_COOKIE_SECURE=false PAYMENT_METHODS=sepa
+export ADMIN_PASSWORD=demo SESSION_COOKIE_SECURE=false
 python app.py
 ```
 
@@ -139,7 +139,6 @@ itself is managed in the admin area and takes effect without a restart.
 | Variable | Default | Description |
 |---|---|---|
 | `CURRENCY` | `EUR` | ISO currency code. The GiroCode needs `EUR` |
-| `PAYMENT_METHODS` | `paypal,sepa` | Only read on the first start, afterwards managed under **Preise & Fristen** |
 | `DB_PATH` | `/data/flohmarkt.db` (image) | SQLite file |
 | `SESSION_COOKIE_SECURE` | `true` | Set to `false` for local use without HTTPS |
 | `FLASK_DEBUG` | `false` | Debug mode for `python app.py` |
