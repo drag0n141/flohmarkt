@@ -1,5 +1,6 @@
 from . import (
     admin_auth,
+    admin_bank,
     admin_bookings,
     admin_content,
     admin_events,

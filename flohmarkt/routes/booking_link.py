@@ -7,6 +7,7 @@ from ..utils import text_field, utcnow
 from ..database import get_db, get_setting, write_transaction
 from ..events import active_event_id, display_deadline
 from ..bookings import release_stale_holds
+from ..bank import transfer_details
 from ..links import booking_from_token
 
 
@@ -27,6 +28,7 @@ def render_booking(db, token, reg, error=None, status=200):
             reg=reg,
             error=error,
             deadline=display_deadline(reg),
+            transfer=transfer_details(db, reg),
             currency=CURRENCY,
             can_cancel=can_request_cancellation(db, reg),
             event_title=get_setting(db, "event_title", DEFAULT_EVENT_TITLE),
