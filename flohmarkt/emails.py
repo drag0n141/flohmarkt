@@ -1,8 +1,9 @@
 import re
 import time
 import uuid
+from datetime import timedelta
 
-from .config import CURRENCY, SMTP_HOST
+from .config import CURRENCY, MAIL_RETENTION_DAYS, SMTP_HOST
 from .web import app
 from .utils import utcnow
 from .mailer import deliver_email
@@ -85,6 +86,15 @@ Diese Nachricht geht an alle auf der Warteliste. Wer zuerst bucht, bekommt den T
 
 Von der Warteliste abmelden: {{abmelden}}"""
 
+DEFAULT_WAITLIST_CONFIRM_SUBJECT = "Bitte bestätige deinen Eintrag auf der Warteliste"
+DEFAULT_WAITLIST_CONFIRM_BODY = """Hallo,
+
+diese E-Mail-Adresse wurde für die Warteliste des Flohmarkts angegeben.
+
+Bitte bestätige den Eintrag hier: {{link}}
+
+Falls du das nicht warst, kannst du diese Nachricht ignorieren. Ohne Bestätigung wird die Adresse nach 7 Tagen gelöscht."""
+
 EMAIL_TEMPLATE_DEFAULTS = {
     "confirmation": (DEFAULT_CONFIRMATION_SUBJECT, DEFAULT_CONFIRMATION_BODY),
     "sepa": (DEFAULT_SEPA_SUBJECT, DEFAULT_SEPA_BODY),
@@ -92,6 +102,7 @@ EMAIL_TEMPLATE_DEFAULTS = {
     "cancelled": (DEFAULT_CANCELLED_SUBJECT, DEFAULT_CANCELLED_BODY),
     "expired": (DEFAULT_EXPIRED_SUBJECT, DEFAULT_EXPIRED_BODY),
     "waitlist": (DEFAULT_WAITLIST_SUBJECT, DEFAULT_WAITLIST_BODY),
+    "waitlist_confirm": (DEFAULT_WAITLIST_CONFIRM_SUBJECT, DEFAULT_WAITLIST_CONFIRM_BODY),
 }
 
 
@@ -99,10 +110,11 @@ LINK_KINDS = ("confirmation", "sepa", "reminder")
 
 
 def render_email_template(template, **placeholders):
-    result = template
-    for key, value in placeholders.items():
-        result = result.replace("{{" + key + "}}", str(value))
-    return result
+    return re.sub(
+        r"\{\{(\w+)\}\}",
+        lambda match: str(placeholders.get(match.group(1), match.group(0))),
+        template,
+    )
 
 
 def get_email_template(db, kind):
@@ -228,6 +240,22 @@ def process_email_outbox(db, limit=20):
                         "UPDATE registrations SET reminder_sent=1 WHERE id=?",
                         (row["registration_id"],),
                     )
+
+
+def purge_old_emails(db):
+    """Remove personal data from old messages; booking rows stay to prevent duplicates."""
+    limit = (utcnow() - timedelta(days=MAIL_RETENTION_DAYS)).isoformat()
+    with write_transaction(db):
+        db.execute(
+            "DELETE FROM email_outbox WHERE registration_id=0 "
+            "AND COALESCE(sent_at, cancelled_at)<=?",
+            (limit,),
+        )
+        db.execute(
+            "UPDATE email_outbox SET recipient='', subject='', body='' "
+            "WHERE recipient!='' AND COALESCE(sent_at, cancelled_at)<=?",
+            (limit,),
+        )
 
 
 def refresh_pending_emails(db, reg):

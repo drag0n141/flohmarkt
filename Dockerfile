@@ -37,4 +37,4 @@ EXPOSE 8000
 # both of which are already expected to be mounted volumes in the
 # Deployment.
 # Allow the bounded PayPal lookup/capture/reconciliation sequence to finish.
-CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:8000", "--worker-tmp-dir", "/tmp", "--no-control-socket", "--timeout", "120", "--access-logfile", "-", "app:app"]
+CMD ["gunicorn", "-w", "1", "--threads", "8", "-b", "0.0.0.0:8000", "--worker-tmp-dir", "/tmp", "--no-control-socket", "--timeout", "120", "--access-logfile", "-", "app:app"]
