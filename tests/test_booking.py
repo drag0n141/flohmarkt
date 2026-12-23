@@ -1,4 +1,3 @@
-import importlib
 import os
 import re
 import sqlite3
@@ -11,6 +10,7 @@ from unittest.mock import Mock
 
 import pytest
 import requests
+from app_modules import AppModules
 
 
 @pytest.fixture
@@ -24,7 +24,7 @@ def mod(tmp_path, monkeypatch):
     monkeypatch.setenv("PRICE_STANDARD", "15")
     monkeypatch.setenv("PRICE_INTERNAL", "15")
     monkeypatch.setenv("SEPA_HOLD_HOURS", "48")
-    app = importlib.import_module("app")
+    app = AppModules()
     monkeypatch.setattr(app, "DB_PATH", str(tmp_path / "bookings.db"))
     monkeypatch.setattr(app, "SMTP_HOST", "")
     monkeypatch.setattr(app, "ENABLED_PAYMENT_METHODS", ["paypal", "sepa"])
