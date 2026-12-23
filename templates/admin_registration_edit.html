@@ -18,6 +18,7 @@
       {% if reg.payment_method == 'sepa' %}<div><dt>Zahlungsreferenz</dt><dd>{{ reg.payment_reference }}</dd></div>{% endif %}
       <div><dt>Gutschein</dt><dd>{{ reg.voucher_code or '–' }}</dd></div>
       {% if reg.status == 'pending' %}<div><dt>Reserviert bis (deutsche Ortszeit)</dt><dd>{{ deadline }}</dd></div>{% endif %}
+      {% if reg.status == 'cancelled' and reg.cancel_reason %}<div><dt>Stornogrund</dt><dd>{{ reg.cancel_reason }}</dd></div>{% endif %}
       <div><dt>Angemeldet am</dt><dd>{{ reg.created_at|admin_datetime }}</dd></div>
     </dl>
     {% if reg.payment_review %}<p class="notice error">Zahlung prüfen: Zuordnung oder Erstattung klären.</p>{% elif reg.payment_received_at and reg.status != 'paid' %}<p class="hint">Zahlungseingang erfasst.</p>{% endif %}
@@ -111,6 +112,8 @@
     <form method="post" action="{{ url_for('admin_cancel', registration_id=reg.id) }}"
           onsubmit="return confirm('Buchung für Tisch {{ reg.table_number }} wirklich stornieren und Tisch freigeben? Eine Zahlung wird nicht automatisch erstattet.');">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="radio-inline"><input type="checkbox" name="notify" value="yes" checked>Teilnehmer per E-Mail informieren</label>
+      <label>Grund (optional, erscheint in der E-Mail)<input name="reason" maxlength="300"></label>
       <button type="submit" class="danger small">Buchung stornieren und Tisch freigeben</button>
     </form>
   </section>
