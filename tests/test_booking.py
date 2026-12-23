@@ -16,7 +16,7 @@ from app_modules import AppModules
 @pytest.fixture
 def mod(tmp_path, monkeypatch):
     monkeypatch.setenv("SECRET_KEY", "test-only-secret-key-with-at-least-32-characters")
-    monkeypatch.setenv("ADMIN_PASSWORD", "test-admin")
+    monkeypatch.setenv("ADMIN_PASSWORD", "test-admin-password")
     monkeypatch.setenv("DISABLE_BACKGROUND_TASKS", "true")
     monkeypatch.setenv("DB_PATH", str(tmp_path / "bookings.db"))
     monkeypatch.setenv("SMTP_HOST", "")
@@ -27,7 +27,7 @@ def mod(tmp_path, monkeypatch):
     app = AppModules()
     monkeypatch.setattr(app, "DB_PATH", str(tmp_path / "bookings.db"))
     monkeypatch.setattr(app, "SMTP_HOST", "")
-    monkeypatch.setattr(app, "ADMIN_PASSWORD", "test-admin")
+    monkeypatch.setattr(app, "ADMIN_PASSWORD", "test-admin-password")
     app.app.config.update(TESTING=True, SESSION_COOKIE_SECURE=False, WTF_CSRF_ENABLED=True)
     app.limiter.enabled = False
     app.init_db()
@@ -58,6 +58,11 @@ def connect(mod):
     db = sqlite3.connect(mod.DB_PATH, timeout=15)
     db.row_factory = sqlite3.Row
     return db
+
+
+def admin_token(mod):
+    with connect(mod) as db:
+        return mod.create_admin_session(db)
 
 
 def get_reg(mod, registration_id=1):
@@ -360,7 +365,7 @@ def test_login_ignores_external_redirect(mod):
     response = client.post(
         "/admin/login?next=https://example.org/phishing",
         headers=headers,
-        data={"password": "test-admin"},
+        data={"password": "test-admin-password"},
     )
     assert response.status_code == 302
     assert response.location == "/admin"
@@ -599,7 +604,7 @@ def test_resolved_late_payment_is_not_reopened_by_replay(mod, monkeypatch):
     with connect(mod) as db:
         assert mod.record_completed_order(db, reg, order_for(reg)) == "payment_received_unallocated"
     with client.session_transaction() as session:
-        session["is_admin"] = True
+        session["admin_session"] = admin_token(mod)
     assert client.post(f'/admin/resolve-payment/{reg["id"]}', headers=headers).status_code == 302
     with connect(mod) as db:
         assert mod.record_completed_order(db, reg, order_for(reg)) == "payment_received_unallocated"
@@ -612,7 +617,7 @@ def test_cancelled_sepa_cannot_be_confirmed_from_history_or_direct_post(mod):
     with connect(mod) as db, mod.write_transaction(db):
         mod.cancel_registration_locked(db, get_reg(mod, reg_id))
     with client.session_transaction() as session:
-        session["is_admin"] = True
+        session["admin_session"] = admin_token(mod)
     assert "Zahlungseingang erfassen" not in client.get("/admin?view=history").text
     before = dict(get_reg(mod, reg_id))
     response = client.post(f"/admin/confirm-sepa/{reg_id}", headers=headers, follow_redirects=True)
@@ -627,7 +632,7 @@ def test_manual_sepa_rejects_expired_reservation_without_recording_payment(mod):
     client, headers = client_for(mod)
     reg_id = register(client, headers, payment_method="sepa").json["registration_id"]
     with client.session_transaction() as session:
-        session["is_admin"] = True
+        session["admin_session"] = admin_token(mod)
     with connect(mod) as db:
         db.execute("UPDATE registrations SET expires_at=? WHERE id=?",
                    ((mod.utcnow() - timedelta(seconds=1)).isoformat(), reg_id))
@@ -641,7 +646,7 @@ def test_pending_sepa_can_still_be_confirmed_once(mod):
     client, headers = client_for(mod)
     reg_id = register(client, headers, payment_method="sepa").json["registration_id"]
     with client.session_transaction() as session:
-        session["is_admin"] = True
+        session["admin_session"] = admin_token(mod)
     assert "Zahlungseingang erfassen" in client.get("/admin").text
     client.post(f"/admin/confirm-sepa/{reg_id}", headers=headers)
     before = dict(get_reg(mod, reg_id))
