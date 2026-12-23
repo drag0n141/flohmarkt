@@ -55,7 +55,7 @@ source venv/bin/activate
 pip install -r requirements.txt
 
 export SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))")
-export ADMIN_PASSWORD=demo SESSION_COOKIE_SECURE=false
+export ADMIN_PASSWORD=demo-password-only SESSION_COOKIE_SECURE=false
 python app.py
 ```
 
@@ -89,7 +89,7 @@ Then open <http://localhost:5000/admin> and follow [First setup](#first-setup). 
 
 - Persist `/data` and `/app/static/uploads`, writable for UID 1000.
 - With `readOnlyRootFilesystem: true`, also mount an `emptyDir` at `/tmp`.
-- Run a single replica. The container already starts two workers.
+- Run a single replica. The container runs one process with eight threads.
 
 ## First setup
 
@@ -113,7 +113,7 @@ itself is managed in the admin area and takes effect without a restart.
 | Variable | Description |
 |---|---|
 | `SECRET_KEY` | Signs sessions and email links, at least 32 characters. Changing it signs everyone out and invalidates all links already sent |
-| `ADMIN_PASSWORD` | Password for `/admin`. Without it nobody can sign in |
+| `ADMIN_PASSWORD` | Password for `/admin`, at least 12 characters. The app does not start with a shorter one. Without it nobody can sign in. Changing it signs every admin out |
 
 ### Email and links
 
@@ -168,7 +168,8 @@ The browser normally confirms a payment itself. The webhook covers the case wher
 Confirmations, transfer notices and reminders contain a link that shows the booking on any device. Visitors can
 request a cancellation there, but an admin decides. Until then the table stays reserved and payment deadlines continue.
 
-Treat the link like a password. It becomes invalid when the email address of the booking changes.
+Treat the link like a password. It becomes invalid when the email address of the booking changes
+or the event is archived.
 
 ### Waitlist
 
@@ -178,7 +179,8 @@ list gets an email, and whoever books first gets the table.
 - Everyone is notified once per sold-out phase and at most every six hours.
 - Every email contains an opt-out link. Entries are also deleted after a paid booking with the same address and when
   the event is archived.
-- Addresses are not verified by a confirmation email.
+- An entry only becomes active after the visitor confirms it through a link sent by email. Unconfirmed entries are
+  deleted after seven days.
 
 ### Emails
 
@@ -190,6 +192,7 @@ list gets an email, and whoever books first gets the table.
 | **Stornierung** | When an admin cancels and chooses to inform the participant |
 | **Ablauf der Reservierung** | When a bank-transfer deadline passes without payment |
 | **Warteliste** | When a table becomes free again |
+| **Warteliste: Bestätigung** | After joining the waitlist, to confirm the address |
 
 The editor lists the placeholders of each email, for example `{{name}}`, `{{tisch}}` or `{{iban}}`. The booking and
 opt-out links are added at the end if their placeholder is missing.
@@ -302,7 +305,13 @@ GitHub Actions runs the tests for every pull request. The image is only publishe
 ### Security
 
 - Signed session cookies with `HttpOnly` and `SameSite=Lax`
-- CSRF protection and rate limiting. Limits are counted per worker
+- Admin sessions are stored in the database, end after eight hours and are revoked on logout
+- Failed admin logins are written to the log with the client address
+- CSRF protection and rate limiting. Limits are kept in memory and start over after a restart
+- At most five open reservations per browser and email address, and ten reservations per email address and day
+- Uploaded floor plans are re-encoded, which removes metadata such as GPS positions
+- Tokens of booking and waitlist links are removed from the access log
+- The content of sent and cancelled emails is deleted after 90 days
 - PayPal webhooks are verified with PayPal before they are processed
 - Bookings are only accessible from the browser that created them or through their signed link
 
