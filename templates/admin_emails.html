@@ -3,7 +3,7 @@
 {% block heading %}E-Mail-Texte{% endblock %}
 {% block content %}
 <div class="tabs email-tabs" role="tablist" aria-label="E-Mail-Vorlage">
-{% for id, label in [('confirmation', 'Zahlungsbestätigung'), ('sepa', 'Überweisungs-Hinweis'), ('reminder', 'Zahlungserinnerung')] %}
+{% for id, label in [('confirmation', 'Zahlungsbestätigung'), ('sepa', 'Überweisungs-Hinweis'), ('reminder', 'Zahlungserinnerung'), ('cancelled', 'Stornierung'), ('expired', 'Ablauf der Reservierung')] %}
 <button type="button" role="tab" id="tab-{{ id }}" aria-controls="email-{{ id }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ '0' if loop.first else '-1' }}">{{ label }}</button>
 {% endfor %}</div>
 
@@ -66,5 +66,33 @@
         <div class="form-actions"><button type="reset" class="secondary">Zurücksetzen</button><button type="submit">Speichern</button></div>
       </form>
     </div>
+
+    {% macro notice(kind, title) %}
+    <div class="card form-card email-panel" id="email-{{ kind }}" aria-labelledby="tab-{{ kind }}">
+      <h2>{{ title }}</h2>
+      <p class="hint">{{ caller() }}</p>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="kind" value="{{ kind }}">
+        <label>Betreff<input type="text" name="subject" value="{{ templates[kind][0] }}" required></label>
+        <label>Text<textarea name="body" rows="12" required>{{ templates[kind][1] }}</textarea></label>
+        <div class="form-actions"><button type="reset" class="secondary">Zurücksetzen</button><button type="submit">Speichern</button></div>
+      </form>
+    </div>
+    {% endmacro %}
+
+    {% call notice('cancelled', 'Stornierung') %}
+        Wird verschickt, wenn beim Stornieren im Admin-Bereich „Teilnehmer per E-Mail informieren“
+        ausgewählt ist. Verfügbare Platzhalter:
+        <code>{{ '{{name}}' }}</code>, <code>{{ '{{tisch}}' }}</code>, <code>{{ '{{preis}}' }}</code>,
+        <code>{{ '{{grund}}' }}</code> (entfällt samt Zeile, falls kein Grund angegeben wurde).
+    {% endcall %}
+
+    {% call notice('expired', 'Ablauf der Reservierung') %}
+        Wird automatisch verschickt, wenn eine Überweisungsfrist ohne Zahlung abläuft. Für nicht
+        abgeschlossene PayPal-Zahlungen gibt es keine Nachricht. Verfügbare Platzhalter:
+        <code>{{ '{{name}}' }}</code>, <code>{{ '{{tisch}}' }}</code>, <code>{{ '{{preis}}' }}</code>,
+        <code>{{ '{{referenz}}' }}</code>, <code>{{ '{{frist}}' }}</code>.
+    {% endcall %}
 
 {% endblock %}

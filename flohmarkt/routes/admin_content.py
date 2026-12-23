@@ -5,7 +5,7 @@ from ..web import app, flash_error, login_required
 from ..utils import utcnow
 from ..database import get_db, get_setting, set_setting
 from ..events import active_event
-from ..emails import get_email_template
+from ..emails import EMAIL_TEMPLATE_DEFAULTS, get_email_template
 
 
 @app.route("/admin/emails", methods=["GET", "POST"])
@@ -15,7 +15,7 @@ def admin_emails():
 
     if request.method == "POST":
         kind = request.form.get("kind")
-        if kind in ("confirmation", "sepa", "reminder"):
+        if kind in EMAIL_TEMPLATE_DEFAULTS:
             subject = (request.form.get("subject") or "").strip()
             body = (request.form.get("body") or "").strip()
             if subject and body and "\r" not in subject and "\n" not in subject:
@@ -39,6 +39,7 @@ def admin_emails():
         sepa_body=sepa_body,
         reminder_subject=reminder_subject,
         reminder_body=reminder_body,
+        templates={kind: get_email_template(db, kind) for kind in EMAIL_TEMPLATE_DEFAULTS},
         sepa_hold_hours=active_event(db)["sepa_hold_hours"],
         reminder_hours=active_event(db)["reminder_hours"],
     )
