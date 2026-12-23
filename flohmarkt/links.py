@@ -6,6 +6,7 @@ from .config import PUBLIC_URL, SECRET_KEY
 
 BOOKING_SALT = "booking-link"
 WAITLIST_SALT = "waitlist-link"
+WAITLIST_CONFIRM_SALT = "waitlist-confirm"
 
 
 def _serializer(salt):
@@ -32,20 +33,29 @@ def booking_from_token(db, token):
         return None
     reg = db.execute(
         "SELECT r.*, t.number AS table_number FROM registrations r "
-        "JOIN tables t ON t.id=r.table_id WHERE r.id=?",
+        "JOIN tables t ON t.id=r.table_id JOIN events e ON e.id=r.event_id "
+        "WHERE r.id=? AND e.archived_at IS NULL",
         (registration_id,),
     ).fetchone()
     return reg if reg and _fingerprint(reg["email"]) == fingerprint else None
 
 
+def _waitlist_token(entry, salt):
+    return _serializer(salt).dumps([entry["id"], _fingerprint(entry["email"])])
+
+
 def waitlist_url(entry):
-    token = _serializer(WAITLIST_SALT).dumps([entry["id"], _fingerprint(entry["email"])])
-    return f"{PUBLIC_URL}/warteliste/{token}"
+    return f"{PUBLIC_URL}/warteliste/{_waitlist_token(entry, WAITLIST_SALT)}"
 
 
-def waitlist_entry_from_token(db, token):
+def waitlist_confirm_url(entry):
+    token = _waitlist_token(entry, WAITLIST_CONFIRM_SALT)
+    return f"{PUBLIC_URL}/warteliste/bestaetigen/{token}"
+
+
+def waitlist_entry_from_token(db, token, salt=WAITLIST_SALT):
     try:
-        entry_id, fingerprint = _serializer(WAITLIST_SALT).loads(token)
+        entry_id, fingerprint = _serializer(salt).loads(token)
     except (BadSignature, ValueError, TypeError):
         return None
     entry = db.execute("SELECT * FROM waitlist WHERE id=?", (entry_id,)).fetchone()

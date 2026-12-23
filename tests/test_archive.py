@@ -1,13 +1,13 @@
 import sqlite3
 
 import pytest
-from test_booking import mod, client_for, register, connect, get_reg  # noqa: F401
+from test_booking import admin_token, mod, client_for, register, connect, get_reg  # noqa: F401
 
 
 def admin(mod):
     client, headers = client_for(mod)
     with client.session_transaction() as session:
-        session["is_admin"] = True
+        session["admin_session"] = admin_token(mod)
     return client, headers
 
 

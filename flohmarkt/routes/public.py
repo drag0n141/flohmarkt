@@ -13,7 +13,7 @@ from ..config import (
     PAYPAL_CLIENT_ID,
 )
 from ..web import app, browser_owner, limiter, owns_registration
-from ..utils import json_object, money_cents, positive_id, text_field, utcnow
+from ..utils import json_object, money_cents, positive_id, public_name, text_field, utcnow
 from ..database import get_db, get_setting, write_transaction
 from ..events import (
     active_event,
@@ -24,7 +24,7 @@ from ..events import (
     display_deadline,
     tariff_for,
 )
-from ..bookings import release_stale_holds, reserve_voucher
+from ..bookings import release_stale_holds, reservation_limit_error, reserve_voucher
 from ..payment_methods import enabled_payment_methods
 from ..paypal import paypal_get_order
 from ..bank import transfer_details
@@ -132,9 +132,10 @@ def api_check_voucher():
 
 @app.route("/api/register", methods=["POST"])
 @limiter.limit("20 per minute")
+@limiter.limit("15 per hour;40 per day", deduct_when=lambda response: response.status_code == 200)
 def api_register():
     data = json_object()
-    name = text_field(data, "name", 200, required=True)
+    name = public_name(data)
     email = text_field(data, "email", 254, required=True)
     if not re.fullmatch(r"[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+", email):
         raise BadRequest("Bitte gib eine gültige E-Mail-Adresse an.")
@@ -178,6 +179,9 @@ def api_register():
             ):
                 return jsonify(public_booking(existing, table_number))
             return jsonify(error="Dieser Tisch ist leider nicht mehr verfügbar."), 409
+        limit_error = reservation_limit_error(db, owner, email)
+        if limit_error:
+            return jsonify(error=limit_error), 429
         base_tariff = tariff_for(db, table)
         tariff, voucher_code = base_tariff, None
         if voucher_input:

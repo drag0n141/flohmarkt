@@ -4,13 +4,13 @@ import threading
 from unittest.mock import Mock
 
 import pytest
-from test_booking import mod, client_for, register, connect, get_reg
+from test_booking import admin_token, mod, client_for, register, connect, get_reg
 
 
 def admin(mod):
     client, headers = client_for(mod)
     with client.session_transaction() as session:
-        session["is_admin"] = True
+        session["admin_session"] = admin_token(mod)
     return client, headers
 
 
@@ -219,7 +219,7 @@ def test_permissions_csrf_and_validation(mod):
     register(client, headers)
     assert edit(client, headers, action="extend", hours="24").location.endswith("/admin/login")
     with client.session_transaction() as session:
-        session["is_admin"] = True
+        session["admin_session"] = admin_token(mod)
     assert edit(client, {}, action="extend", hours="24").status_code == 400
     for hours in ["0", "-1", "1.5", "721", "bad"]:
         assert edit(client, headers, action="extend", hours=hours).status_code == 400

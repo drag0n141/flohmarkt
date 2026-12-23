@@ -28,7 +28,7 @@
         <label>Antwort<textarea name="answer" rows="3" required>{{ item.answer }}</textarea></label>
 
       </form>
-      <form method="post" onsubmit="return confirm('Frage wirklich löschen?');" class="form-actions">
+      <form method="post" data-confirm="Frage wirklich löschen?" class="form-actions">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="action" value="delete">
         <input type="hidden" name="faq_id" value="{{ item.id }}">

@@ -1,11 +1,41 @@
+from datetime import timedelta
+
 from werkzeug.exceptions import BadRequest
 
-from .config import CURRENCY
+from .config import CURRENCY, MAX_DAILY_RESERVATIONS_PER_EMAIL, MAX_OPEN_RESERVATIONS
 from .utils import utcnow
 from .database import write_transaction
 from .events import active_event, active_event_id, booking_expiry, deadline_for, tariff_for
 from .emails import queue_cancellation_notice, queue_email
 from .waitlist import remove_waitlist_entry
+
+
+def reservation_limit_error(db, owner, email):
+    """Check the limits inside the caller's write transaction."""
+    address = email.casefold()
+    event_id = active_event_id(db)
+    pending = db.execute(
+        "SELECT owner_id, email FROM registrations WHERE status='pending' AND event_id=?",
+        (event_id,),
+    ).fetchall()
+    if (
+        max(
+            sum(reg["owner_id"] == owner for reg in pending),
+            sum(reg["email"].casefold() == address for reg in pending),
+        )
+        >= MAX_OPEN_RESERVATIONS
+    ):
+        return (
+            f"Es sind höchstens {MAX_OPEN_RESERVATIONS} offene Reservierungen gleichzeitig möglich. "
+            "Bitte bezahle zuerst eine davon oder kontaktiere den Veranstalter."
+        )
+    recent = db.execute(
+        "SELECT email FROM registrations WHERE event_id=? AND created_at>?",
+        (event_id, (utcnow() - timedelta(days=1)).isoformat()),
+    ).fetchall()
+    if sum(reg["email"].casefold() == address for reg in recent) >= MAX_DAILY_RESERVATIONS_PER_EMAIL:
+        return "Für diese E-Mail-Adresse gab es heute zu viele Reservierungen. Bitte versuche es morgen erneut."
+    return None
 
 
 def reserve_voucher(db, code):

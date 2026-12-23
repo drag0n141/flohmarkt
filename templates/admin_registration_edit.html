@@ -28,7 +28,7 @@
     <h2>Zahlung klären</h2>
     <p>Bestätige hier, wenn die Zahlung außerhalb der Anwendung geklärt wurde. Es wird keine Erstattung ausgelöst.</p>
     <form method="post" action="{{ url_for('admin_resolve_payment', registration_id=reg.id) }}"
-          onsubmit="return confirm('Ist die Zahlung außerhalb der Anwendung geklärt? Hier wird keine Erstattung ausgelöst.');">
+          data-confirm="Ist die Zahlung außerhalb der Anwendung geklärt? Hier wird keine Erstattung ausgelöst.">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="small">Klärung erledigt</button>
     </form>
@@ -40,7 +40,7 @@
     <p>Der Teilnehmer hat am {{ reg.cancel_requested_at|admin_datetime }} Uhr um Stornierung gebeten.{% if reg.cancel_request_note %} Nachricht: „{{ reg.cancel_request_note }}“{% endif %}</p>
     <p class="hint">Zum Annehmen die Buchung unten stornieren. Beim Ablehnen bleibt sie unverändert bestehen.</p>
     <form method="post" action="{{ url_for('admin_decline_cancellation', registration_id=reg.id) }}"
-          onsubmit="return confirm('Stornoanfrage ablehnen? Die Buchung bleibt bestehen.');">
+          data-confirm="Stornoanfrage ablehnen? Die Buchung bleibt bestehen.">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="secondary small">Anfrage ablehnen</button>
     </form>
@@ -122,7 +122,7 @@
     <h2>Buchung stornieren</h2>
     <p>Der Tisch wird freigegeben. Eine bereits eingegangene Zahlung wird nicht automatisch erstattet.</p>
     <form method="post" action="{{ url_for('admin_cancel', registration_id=reg.id) }}"
-          onsubmit="return confirm('Buchung für Tisch {{ reg.table_number }} wirklich stornieren und Tisch freigeben? Eine Zahlung wird nicht automatisch erstattet.');">
+          data-confirm="Buchung für Tisch {{ reg.table_number }} wirklich stornieren und Tisch freigeben? Eine Zahlung wird nicht automatisch erstattet.">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label class="radio-inline"><input type="checkbox" name="notify" value="yes" checked>Teilnehmer per E-Mail informieren</label>
       <label>Grund (optional, erscheint in der E-Mail)<input name="reason" maxlength="300"></label>

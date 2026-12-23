@@ -74,14 +74,14 @@
                 {% if view != 'history' and r.status != 'cancelled' %}
                 {% if r.payment_method == 'sepa' and r.status == 'pending' and not r.payment_received_at %}
                 <form method="post" action="{{ url_for('admin_confirm_sepa', registration_id=r.id) }}"
-                      onsubmit="return confirm('Zahlungseingang für Tisch {{ r.table_number }} bestätigen?');">
+                      data-confirm="Zahlungseingang für Tisch {{ r.table_number }} bestätigen?">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="small">Zahlungseingang erfassen</button>
                 </form>
                 {% endif %}
                 {% if r.payment_review %}
                 <form method="post" action="{{ url_for('admin_resolve_payment', registration_id=r.id) }}"
-                      onsubmit="return confirm('Ist die Zahlung außerhalb der Anwendung geklärt? Hier wird keine Erstattung ausgelöst.');">
+                      data-confirm="Ist die Zahlung außerhalb der Anwendung geklärt? Hier wird keine Erstattung ausgelöst.">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="small">Klärung erledigt</button>
                 </form>

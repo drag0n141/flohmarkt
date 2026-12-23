@@ -13,7 +13,8 @@ from flask_wtf import CSRFProtect
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from .config import BASE_DIR, SECRET_KEY, STATUS_LABELS
+from .admin_sessions import admin_session_valid
+from .config import ADMIN_SESSION_HOURS, BASE_DIR, SECRET_KEY, STATUS_LABELS
 from .database import get_db
 from .events import active_event
 
@@ -30,7 +31,7 @@ app.config.update(
     # Keep True behind HTTPS (the default case in the cluster); for local
     # testing without HTTPS, disable via SESSION_COOKIE_SECURE=false in .env.
     SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE", "true").lower() == "true",
-    PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=ADMIN_SESSION_HOURS),
     MAX_CONTENT_LENGTH=8 * 1024 * 1024,  # 8 MB – limits floor plan uploads, among other things
     WTF_CSRF_TIME_LIMIT=None,  # token should not expire in the middle of an admin session
 )
@@ -39,26 +40,37 @@ csrf = CSRFProtect(app)
 limiter = Limiter(get_remote_address, app=app, default_limits=["200 per hour"])
 
 
+CSP_BASE = {
+    "default-src": "'self'",
+    "script-src": "'self'",
+    "img-src": "'self' data:",
+    "style-src": "'self' 'unsafe-inline'",
+    "object-src": "'none'",
+    "base-uri": "'none'",
+    "frame-ancestors": "'none'",
+}
+CSP_DEFAULT = {**CSP_BASE, "form-action": "'self'"}
+CSP_PAYPAL = {
+    **CSP_BASE,
+    "script-src": "'self' https://www.paypal.com https://www.paypalobjects.com "
+    "https://www.sandbox.paypal.com 'unsafe-inline'",
+    "frame-src": "https://www.paypal.com https://www.sandbox.paypal.com",
+    "connect-src": "'self' https://www.paypal.com https://www.sandbox.paypal.com",
+    "img-src": "'self' https://www.paypalobjects.com data:",
+}
+
+
 @app.after_request
 def set_security_headers(response):
+    policy = CSP_PAYPAL if request.endpoint == "index" else CSP_DEFAULT
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; "
-        # 'unsafe-inline' is required because the PayPal SDK injects its own
-        # inline bootstrap script that we have no control over (no nonce/hash
-        # we could pin without breaking on every PayPal SDK update).
-        "script-src 'self' https://www.paypal.com https://www.paypalobjects.com "
-        "https://www.sandbox.paypal.com 'unsafe-inline'; "
-        # PayPal's sandbox checkout is served from a different host than
-        # live (www.sandbox.paypal.com vs www.paypal.com); both need to be
-        # allowed since PAYPAL_MODE can be either.
-        "frame-src https://www.paypal.com https://www.sandbox.paypal.com; "
-        "connect-src 'self' https://www.paypal.com https://www.sandbox.paypal.com; "
-        "img-src 'self' https://www.paypalobjects.com data:; "
-        "style-src 'self' 'unsafe-inline'"
+    response.headers["Content-Security-Policy"] = "; ".join(
+        f"{name} {value}" for name, value in policy.items()
     )
+    if request.path == "/admin" or request.path.startswith("/admin/"):
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -94,10 +106,14 @@ def owns_registration(reg):
     return bool(reg and owner and reg["owner_id"] and hmac.compare_digest(owner, reg["owner_id"]))
 
 
+def is_admin():
+    return admin_session_valid(get_db(), session.get("admin_session"))
+
+
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
-        if not session.get("is_admin"):
+        if not is_admin():
             return redirect(url_for("admin_login"))
         return view(*args, **kwargs)
 
@@ -117,7 +133,7 @@ def status_label(status):
 
 @app.context_processor
 def admin_context():
-    if request.endpoint and request.endpoint.startswith("admin_") and session.get("is_admin"):
+    if request.endpoint and request.endpoint.startswith("admin_") and is_admin():
         return {"admin_event_name": active_event(get_db())["name"]}
     return {}
 

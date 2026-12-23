@@ -103,7 +103,7 @@
 <label class="radio-inline"><input type="checkbox" name="active" value="yes" {% if selected.active %}checked{% endif %}>Buchbar</label>
 </form>
   <p class="hint">Belegte Tische können nicht deaktiviert werden. Tische mit Buchungshistorie bleiben erhalten.</p>
-<div class="form-actions"><form method="post" action="{{ url_for('admin_tables') }}" onsubmit="return confirm('Diesen Tisch entfernen?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="q" value="{{ query }}"><input type="hidden" name="filter" value="{{ inventory_filter }}"><input type="hidden" name="per_page" value="{{ per_page }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="event_id" value="{{ event.id }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="table_id" value="{{ selected.id }}"><button class="danger" type="submit">Entfernen</button></form><button type="submit" form="table-edit-form">Speichern</button></div>
+<div class="form-actions"><form method="post" action="{{ url_for('admin_tables') }}" data-confirm="Diesen Tisch entfernen?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="q" value="{{ query }}"><input type="hidden" name="filter" value="{{ inventory_filter }}"><input type="hidden" name="per_page" value="{{ per_page }}"><input type="hidden" name="page" value="{{ page }}"><input type="hidden" name="event_id" value="{{ event.id }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="table_id" value="{{ selected.id }}"><button class="danger" type="submit">Entfernen</button></form><button type="submit" form="table-edit-form">Speichern</button></div>
 </section>{% endif %}
 
 {% endblock %}

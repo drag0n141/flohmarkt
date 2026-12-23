@@ -55,7 +55,7 @@
     {% if waitlist_enabled %}
     <form id="waitlist-form" class="waitlist-form" hidden>
       <h3>Auf die Warteliste setzen</h3>
-      <p class="hint">Wird wieder ein Tisch frei, schreiben wir allen auf der Warteliste. Wer zuerst bucht, bekommt den Tisch. Du kannst dich jederzeit abmelden.{% if ('legal_privacy', 'Datenschutz') in legal_pages %} <a href="{{ url_for('legal_privacy') }}" target="_blank" rel="noopener">Datenschutzhinweise</a>{% endif %}</p>
+      <p class="hint">Wird wieder ein Tisch frei, schreiben wir allen auf der Warteliste. Wer zuerst bucht, bekommt den Tisch. Du bekommst zuerst eine E-Mail, in der du deine Adresse bestätigst. Du kannst dich jederzeit abmelden.{% if ('legal_privacy', 'Datenschutz') in legal_pages %} <a href="{{ url_for('legal_privacy') }}" target="_blank" rel="noopener">Datenschutzhinweise</a>{% endif %}</p>
       <label>E-Mail<input type="email" id="waitlist-email" autocomplete="email" maxlength="254" required></label>
       <button type="submit" id="waitlist-submit">Eintragen</button>
       <p id="waitlist-status" role="status" class="hint"></p>
@@ -68,7 +68,7 @@
     <p class="hint">Mit * markierte Felder sind Pflichtfelder.</p>
     <form id="reg-form">
       <div class="booking-fields">
-        <label>Name *<input type="text" id="name" name="name" autocomplete="name" maxlength="200" required></label>
+        <label>Name *<input type="text" id="name" name="name" autocomplete="name" maxlength="100" required></label>
         <label>E-Mail *<input type="email" id="email" name="email" autocomplete="email" inputmode="email" spellcheck="false" maxlength="254" required></label>
         <label>Telefon (optional)<input type="tel" id="phone" name="phone" autocomplete="tel" maxlength="50"></label>
         <label>Gutscheincode (optional)<input type="text" id="voucher" name="voucher" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="128" placeholder="z. B. MG-1A2B3C" aria-describedby="voucher-feedback"></label>

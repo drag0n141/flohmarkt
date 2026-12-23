@@ -1,4 +1,8 @@
 document.documentElement.classList.add('js-enabled');
+document.addEventListener('submit', event => {
+  const message = event.target.dataset.confirm;
+  if (message && !confirm(message)) event.preventDefault();
+}, true);
 const navigation = document.querySelector('.admin-navigation');
 const mobile = matchMedia('(max-width: 760px)');
 function updateNavigation() { if (navigation) navigation.open = !mobile.matches; }

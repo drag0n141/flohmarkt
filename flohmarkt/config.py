@@ -17,7 +17,20 @@ PAYPAL_API_BASE = (
 HOLD_MINUTES = 10  # how long a PayPal table hold stays reserved for payment
 DB_PATH = os.environ.get("DB_PATH", "flohmarkt.db")
 
+MAX_OPEN_RESERVATIONS = 5
+MAX_DAILY_RESERVATIONS_PER_EMAIL = 10
+MAIL_RETENTION_DAYS = 90
+ADMIN_SESSION_HOURS = 8
+MAX_IMAGE_PIXELS = 25_000_000
+
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+MIN_ADMIN_PASSWORD_LENGTH = 12
+if ADMIN_PASSWORD and (
+    len(ADMIN_PASSWORD) < MIN_ADMIN_PASSWORD_LENGTH or ADMIN_PASSWORD.casefold() == "please-change"
+):
+    raise RuntimeError(
+        f"ADMIN_PASSWORD must be a private value of at least {MIN_ADMIN_PASSWORD_LENGTH} characters."
+    )
 SECRET_KEY = os.environ.get("SECRET_KEY", "")
 if len(SECRET_KEY) < 32 or SECRET_KEY in {"please-change-in-.env", "a-random-long-string"}:
     raise RuntimeError("SECRET_KEY must be a private random value of at least 32 characters.")
@@ -38,6 +51,7 @@ PAYPAL_WEBHOOK_ID = os.environ.get("PAYPAL_WEBHOOK_ID", "")
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+IMAGE_FORMATS = {"PNG": "png", "JPEG": "jpg", "WEBP": "webp"}
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 # Name of the very first event and of a new one started without an explicit name.

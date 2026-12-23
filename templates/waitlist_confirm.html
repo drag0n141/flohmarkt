@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Warteliste – {{ event_title }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="booking-body">
+<main class="booking-wrap">
+  <header class="booking-header"><h1>Warteliste</h1><p class="event-info">{{ event_title }}</p></header>
+  <section class="card">
+    {% if done %}
+    <p role="status">Dein Eintrag ist bestätigt. Wir melden uns, sobald ein Tisch frei wird.</p>
+    {% else %}
+    <p>Möchtest du eine E-Mail bekommen, sobald wieder ein Tisch frei wird?</p>
+    <form method="post" action="{{ url_for('waitlist_confirm', token=token) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit">Eintrag bestätigen</button>
+    </form>
+    {% endif %}
+  </section>
+  <p><a href="{{ url_for('index') }}">Zur Buchungsseite</a></p>
+</main>
+{% include "_legal_footer.html" %}
+</body>
+</html>

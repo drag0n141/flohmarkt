@@ -1,6 +1,6 @@
 import re
 
-from flask import abort, flash, jsonify, make_response, redirect, render_template, url_for
+from flask import abort, flash, jsonify, make_response, redirect, render_template, request, url_for
 from werkzeug.exceptions import BadRequest
 
 from ..config import DEFAULT_EVENT_TITLE
@@ -9,12 +9,12 @@ from ..utils import json_object, text_field, utcnow
 from ..database import get_db, get_setting, write_transaction
 from ..events import active_event_id, configuration_ready, free_table_count
 from ..bookings import release_stale_holds
-from ..links import waitlist_entry_from_token
-from ..waitlist import remove_waitlist_entry, waitlist_enabled
+from ..links import WAITLIST_CONFIRM_SALT, waitlist_entry_from_token
+from ..waitlist import remove_waitlist_entry, request_waitlist_entry, waitlist_enabled
 
 
 @app.route("/api/waitlist", methods=["POST"])
-@limiter.limit("5 per minute")
+@limiter.limit("5 per minute;20 per hour")
 def api_waitlist():
     email = text_field(json_object(), "email", 254, required=True)
     if not re.fullmatch(r"[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+", email):
@@ -26,18 +26,14 @@ def api_waitlist():
             return jsonify(error="Die Warteliste ist derzeit nicht verfügbar."), 409
         if free_table_count(db):
             return jsonify(error="Es ist gerade ein Tisch frei. Bitte aktualisiere die Seite."), 409
-        db.execute(
-            "INSERT INTO waitlist (event_id, email, created_at) VALUES (?, ?, ?) "
-            "ON CONFLICT(event_id, email) DO NOTHING",
-            (active_event_id(db), email, utcnow().isoformat()),
-        )
+        request_waitlist_entry(db, email)
     return jsonify(ok=True)
 
 
-def render_unsubscribe(token, done):
+def render_waitlist_page(template, token, done):
     response = make_response(
         render_template(
-            "waitlist_unsubscribe.html",
+            template,
             token=token,
             done=done,
             event_title=get_setting(get_db(), "event_title", DEFAULT_EVENT_TITLE),
@@ -53,7 +49,30 @@ def render_unsubscribe(token, done):
 def waitlist_unsubscribe(token):
     if waitlist_entry_from_token(get_db(), token) is None:
         abort(404)
-    return render_unsubscribe(token, False)
+    return render_waitlist_page("waitlist_unsubscribe.html", token, False)
+
+
+@app.route("/warteliste/bestaetigen/<token>", methods=["GET", "POST"])
+@limiter.limit("30 per minute")
+def waitlist_confirm(token):
+    db = get_db()
+    if request.method == "GET":
+        entry = waitlist_entry_from_token(db, token, WAITLIST_CONFIRM_SALT)
+        if entry is None:
+            abort(404)
+        return render_waitlist_page(
+            "waitlist_confirm.html", token, bool(entry["confirmed_at"])
+        )
+    with write_transaction(db):
+        entry = waitlist_entry_from_token(db, token, WAITLIST_CONFIRM_SALT)
+        if entry is not None:
+            db.execute(
+                "UPDATE waitlist SET confirmed_at=COALESCE(confirmed_at, ?) WHERE id=?",
+                (utcnow().isoformat(), entry["id"]),
+            )
+    if entry is None:
+        abort(404)
+    return render_waitlist_page("waitlist_confirm.html", token, True)
 
 
 @app.route("/warteliste/<token>/abmelden", methods=["POST"])
@@ -66,7 +85,7 @@ def waitlist_unsubscribe_confirm(token):
             remove_waitlist_entry(db, entry["id"])
     if entry is None:
         abort(404)
-    return render_unsubscribe(token, True)
+    return render_waitlist_page("waitlist_unsubscribe.html", token, True)
 
 
 @app.route("/admin/waitlist")
