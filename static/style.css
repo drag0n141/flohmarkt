@@ -471,3 +471,14 @@ code { background: #f0f1f3; padding: 2px 6px; border-radius: 4px; font-size: 13p
 .danger-zone .radio-inline { margin-bottom: 14px; }
 .booking-body details.card > summary { cursor: pointer; font-weight: 650; }
 .booking-body details.card[open] > summary { margin-bottom: 12px; }
+
+.transfer-details { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; margin: 20px 0; }
+.transfer-details[hidden], .girocode[hidden], .transfer-details dl > div[hidden] { display: none; }
+.transfer-details dl { margin: 0; flex: 1 1 240px; }
+.transfer-details dl > div { margin-bottom: 12px; }
+.transfer-details dt { color: #536174; font-size: 13px; }
+.transfer-details dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.transfer-details > .hint { flex-basis: 100%; margin: 0; }
+.girocode { margin: 0; width: 200px; }
+.girocode img { display: block; border: 1px solid #dfe5ec; border-radius: 8px; }
+.girocode figcaption { margin-top: 8px; font-size: 13px; color: #536174; }
