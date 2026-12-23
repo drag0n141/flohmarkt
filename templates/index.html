@@ -76,6 +76,7 @@
       <div class="booking-summary" aria-label="Zusammenfassung">
         <dl><div><dt>Tisch</dt><dd id="selected-table-label"></dd></div><div><dt>Standgebühr</dt><dd id="summary-standard"></dd></div><div id="summary-discount-row" hidden><dt>Preisanpassung durch Gutschein</dt><dd id="summary-discount"></dd></div><div><dt>Zahlungsart</dt><dd id="summary-method"></dd></div><div class="summary-total"><dt>Gesamtbetrag</dt><dd id="live-price-label" aria-live="polite"></dd></div></dl>
       </div>
+      {% if ('legal_privacy', 'Datenschutz') in legal_pages %}<p class="hint">Wie wir deine Daten verarbeiten, steht in den <a href="{{ url_for('legal_privacy') }}" target="_blank" rel="noopener">Datenschutzhinweisen</a>.</p>{% endif %}
       <p id="form-error" class="error" role="alert" tabindex="-1"></p>
       <button type="button" id="choose-another-table" class="secondary" hidden>Anderen Tisch auswählen</button>
       <div class="booking-form-actions"><button type="button" id="back-btn" class="secondary">Zurück zur Tischauswahl</button><button type="submit" id="submit-booking">Weiter</button></div>
@@ -131,6 +132,7 @@
   </section>
 
 </main>
+{% include "_legal_footer.html" %}
 {% if paypal_client_id and 'paypal' in payment_methods_enabled %}
 <script id="paypal-sdk" data-sdk-src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&amp;currency={{ currency }}" src="https://www.paypal.com/sdk/js?client-id={{ paypal_client_id }}&amp;currency={{ currency }}" async></script>
 {% endif %}

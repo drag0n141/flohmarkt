@@ -6,6 +6,7 @@ from . import (
     admin_events,
     admin_inventory,
     booking_link,
+    legal,
     payments,
     public,
 )
