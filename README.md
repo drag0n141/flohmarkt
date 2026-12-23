@@ -49,6 +49,29 @@ python app.py        # dev server → http://localhost:5000
 For production, run behind a WSGI server (e.g. `gunicorn -w 2 --timeout 120 -b 0.0.0.0:8000 app:app`)
 and a reverse proxy with HTTPS — HTTPS is required for live PayPal payments.
 
+## Code layout
+
+`app.py` is the entry point (`app:app`). It initializes the database, registers
+the routes and starts the background thread. The application code lives in the
+`flohmarkt` package:
+
+| Module | Responsibility |
+|---|---|
+| `config` | Environment variables and constants |
+| `web` | Flask app, CSRF, rate limiting, security headers, session helpers |
+| `utils` | Input validation and small helpers |
+| `database` | Connections, transactions, schema and migrations |
+| `events` | Active event, tariffs, deadlines |
+| `bookings` | Table, voucher and payment state changes |
+| `paypal` | PayPal API calls |
+| `emails` | Templates and outbox delivery |
+| `tasks` | Background loop and payment reminders |
+| `archive` | Event snapshots and archiving |
+| `routes/*` | Public, payment and admin endpoints |
+
+Tests access these modules through `tests/app_modules.py`, which applies a
+monkeypatch to every module that uses the patched name.
+
 ## Environment variables
 
 | Variable | Description | Default |
