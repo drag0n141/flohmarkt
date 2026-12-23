@@ -113,7 +113,11 @@ def restore_registration_locked(db, reg, form):
     # Money that arrived after the hold expired (bank transfer) can be recorded
     # in the same step instead of restoring first and confirming afterwards.
     paid = bool(reg["payment_received_at"]) or form.get("payment_received") == "yes"
-    db.execute("UPDATE registrations SET cancel_reason=NULL WHERE id=?", (reg["id"],))
+    db.execute(
+        "UPDATE registrations SET cancel_reason=NULL, cancel_requested_at=NULL, "
+        "cancel_request_note=NULL, cancel_declined_at=NULL WHERE id=?",
+        (reg["id"],),
+    )
     db.execute(
         "UPDATE email_outbox SET cancelled_at=? WHERE registration_id=? AND sent_at IS NULL "
         "AND cancelled_at IS NULL AND (kind LIKE 'cancelled%' OR kind LIKE 'expired%')",

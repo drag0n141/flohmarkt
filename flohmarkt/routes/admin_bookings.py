@@ -34,7 +34,7 @@ def admin_dashboard():
     view = view if view in ("history", "plan") else "active"
     search = request.args.get("q", "").strip()[:200]
     booking_filter = request.args.get("filter", "")
-    booking_filter = booking_filter if booking_filter in ("pending", "review") else ""
+    booking_filter = booking_filter if booking_filter in ("pending", "review", "cancellation") else ""
     status_filter = (
         "r.status = 'cancelled'"
         if view == "history"
@@ -45,7 +45,7 @@ def admin_dashboard():
     rows = db.execute(
         f"""
         SELECT r.id, r.name, r.email, r.phone, r.status, r.created_at, r.price, r.voucher_code,
-               r.payment_method, r.payment_reference, r.payment_received_at, r.payment_review, r.expires_at, t.number AS table_number
+               r.payment_method, r.payment_reference, r.payment_received_at, r.payment_review, r.cancel_requested_at, r.expires_at, t.number AS table_number
         FROM registrations r
         JOIN tables t ON t.id = r.table_id
         WHERE {status_filter} AND r.event_id = ?
@@ -68,6 +68,8 @@ def admin_dashboard():
         rows = [r for r in rows if r["status"] == "pending" and not r["payment_received_at"]]
     elif booking_filter == "review":
         rows = [r for r in rows if r["payment_review"]]
+    elif booking_filter == "cancellation":
+        rows = [r for r in rows if r["cancel_requested_at"] and r["status"] != "cancelled"]
     stats = db.execute(
         "SELECT status, COUNT(*) AS n FROM tables WHERE active=1 AND event_id=(SELECT id FROM events WHERE archived_at IS NULL) GROUP BY status"
     ).fetchall()
@@ -96,6 +98,11 @@ def admin_dashboard():
         plan_tables=plan_tables,
         view=view,
         event=event,
+        cancellation_requests=db.execute(
+            "SELECT COUNT(*) FROM registrations WHERE event_id=? AND status!='cancelled' "
+            "AND cancel_requested_at IS NOT NULL",
+            (event["id"],),
+        ).fetchone()[0],
         pending_emails=db.execute(
             "SELECT COUNT(*) FROM email_outbox WHERE sent_at IS NULL AND cancelled_at IS NULL"
         ).fetchone()[0],
@@ -313,6 +320,23 @@ def admin_cancel(registration_id):
             )
         else:
             flash_error("Diese Registrierung ist bereits storniert oder existiert nicht.")
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/decline-cancellation/<int:registration_id>", methods=["POST"])
+@login_required
+def admin_decline_cancellation(registration_id):
+    db = get_db()
+    with write_transaction(db):
+        updated = db.execute(
+            "UPDATE registrations SET cancel_requested_at=NULL, cancel_declined_at=? "
+            "WHERE id=? AND event_id=? AND status!='cancelled' AND cancel_requested_at IS NOT NULL",
+            (utcnow().isoformat(), registration_id, active_event_id(db)),
+        ).rowcount
+    if updated:
+        flash("Stornoanfrage abgelehnt. Der Teilnehmer sieht das über seinen Buchungslink.")
+    else:
+        flash_error("Für diese Buchung liegt keine offene Stornoanfrage vor.")
     return redirect(url_for("admin_dashboard"))
 
 
