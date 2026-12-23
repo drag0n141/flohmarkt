@@ -82,13 +82,34 @@ function input(h, name, value) {h.id(name).value = value; h.id(name).dispatchEve
   assert.match(h.id('done-heading').textContent, /verbindlich gebucht/);
   h.dom.window.close();
 
-  // Missing SDK is a user-facing error, and the timer uses the server deadline.
+  // PayPal is contacted only once a PayPal reservation has to be paid.
+  h = await harness();
+  assert.equal(h.w.document.querySelector('script[src*="paypal"]'), null);
+  h.id('grid').children[0].click();
+  input(h, 'name', 'Anna Beispiel'); input(h, 'email', 'anna@example.org');
+  h.w.document.querySelector('[value="paypal"]').checked = true;
+  assert.equal(h.w.document.querySelector('script[src*="paypal"]'), null);
+  h.handlers['/api/register'] = () => response({...baseBooking, payment_method: 'paypal'});
+  submit(h); await pause();
+  assert.equal(h.w.document.querySelectorAll('script[src*="paypal.com/sdk"]').length, 1);
+  assert.match(h.id('paypal-button-container').textContent, /wird geladen/);
+  let rendered = 0;
+  h.w.paypal = {Buttons: () => ({render: async () => {rendered++;}, close: async () => {}})};
+  h.w.document.querySelector('script[src*="paypal"]').onload(); await pause();
+  assert.equal(rendered, 1);
+  assert.equal(h.id('pay-error').textContent, '');
+  h.dom.window.close();
+
+  // A failed SDK download is a user-facing error, can be retried, and the timer uses the server deadline.
   h = await harness({...baseBooking, payment_method: 'paypal'});
+  h.w.document.querySelector('script[src*="paypal"]').onerror(); await pause();
   assert.equal(h.id('step-pay').hidden, false);
   assert.match(h.id('pay-countdown').textContent, /^(22|23):/);
   assert.match(h.id('pay-error').textContent, /PayPal konnte nicht geladen/);
   assert.equal(h.id('pay-error').textContent.includes('PAYPAL_CLIENT_ID'), false);
   assert.equal(h.id('reload-paypal').hidden, false);
+  h.id('reload-paypal').click(); await pause();
+  assert.equal(h.w.document.querySelectorAll('script[src*="paypal.com/sdk"]').length, 1);
   h.dom.window.close();
 
   // Recovered existing order reconciles without creating/capturing a new charge.
@@ -123,4 +144,4 @@ function input(h, name, value) {h.id(name).value = value; h.id(name).dispatchEve
   assert.equal(h.id('done-table-label').textContent, '2');
   h.dom.window.close();
   console.log('Public booking DOM interaction checks passed');
-})().catch(error => {console.error(error); process.exitCode = 1;});
+})().catch(error => {console.error(error); process.exit(1);});

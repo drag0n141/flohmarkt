@@ -7,9 +7,14 @@
   <h2>{{ title }}</h2>
   <p class="hint">Ist hier ein Text hinterlegt, erscheint unten auf den öffentlichen Seiten ein Link
     dorthin. Zeilenumbrüche werden übernommen, Formatierungen nicht. Der Text bleibt beim Archivieren
-    erhalten.{% if page == 'privacy' %} Die App speichert Name, E-Mail, Telefonnummer und
-    Buchungsdaten, setzt ein Sitzungs-Cookie, versendet E-Mails und bindet PayPal ein, falls
-    angeboten.{% endif %}</p>
+    erhalten.</p>
+  {% if page == 'privacy' %}<div data-legal-template hidden>
+    <p class="hint">Die Vorlage beschreibt, was die App mit den aktuell aktiven Zahlungsarten und der Warteliste
+      verarbeitet. Fülle die Stellen in eckigen Klammern aus und prüfe den Text, sie ersetzt keine Rechtsberatung.
+      Änderst du später Zahlungsarten oder Technik, passe den Text an.</p>
+    <button type="button" class="secondary">Vorlage einfügen</button>
+    <template>{{ privacy_template }}</template>
+  </div>{% endif %}
   <form method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="page" value="{{ page }}">

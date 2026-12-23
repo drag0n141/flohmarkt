@@ -110,7 +110,7 @@ def test_late_payment_is_recovered_as_review_when_table_reallocated(mod, monkeyp
         assert db.execute('SELECT registration_id FROM tables WHERE number=1').fetchone()[0] == 2
 
 
-def test_public_booking_dom_interactions(mod):
+def test_public_booking_dom_interactions(mod, monkeypatch):
     """Optional DOM checks: npm install --prefix /tmp/flohmarkt-ui-test jsdom;
     NODE_PATH=/tmp/flohmarkt-ui-test/node_modules python -m pytest -q
     """
@@ -122,6 +122,7 @@ def test_public_booking_dom_interactions(mod):
     available = subprocess.run(['node', '-e', "require.resolve('jsdom')"], capture_output=True)
     if available.returncode:
         pytest.skip('Install jsdom and set NODE_PATH to run DOM interaction checks')
+    monkeypatch.setattr(mod, 'PAYPAL_CLIENT_ID', 'test-client')
     client, _ = client_for(mod)
     result = subprocess.run(
         ['node', 'tests/public_booking_dom.cjs'],

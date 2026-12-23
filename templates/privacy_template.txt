@@ -1,0 +1,52 @@
+{% autoescape false %}Datenschutzhinweise
+
+1. Verantwortlicher
+[Name des Veranstalters]
+[Straße, PLZ und Ort]
+E-Mail: [E-Mail-Adresse]
+Telefon: [Telefonnummer]
+[Bei Vereinen: vertreten durch den Vorstand, Namen eintragen]
+[Falls benannt: Kontakt der oder des Datenschutzbeauftragten]
+
+2. Tischbuchung
+Wenn du einen Tisch buchst, verarbeiten wir deinen Namen, deine E-Mail-Adresse, freiwillig deine Telefonnummer sowie Tisch, Preis, Gutscheincode, Zahlungsart, Zahlungsstatus und die Zeitpunkte der Buchung. Fragst du eine Stornierung an, speichern wir auch deine Nachricht dazu.
+Wir nutzen die Daten, um die Buchung und den Flohmarkt abzuwickeln und dir E-Mails zu deiner Buchung zu schicken. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Vertrag).
+Ohne Name und E-Mail-Adresse ist keine Buchung möglich.
+
+3. Zahlung
+{%- if sepa %}
+Bei Zahlung per Überweisung erhalten wir über unsere Bank deinen Namen, deine IBAN, den Betrag und den Verwendungszweck. Damit ordnen wir die Zahlung deiner Buchung zu. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+{%- endif %}
+{%- if paypal %}
+Bei Zahlung mit PayPal wird die Zahlung über PayPal (Europe) S.à r.l. et Cie, S.C.A., Luxemburg, abgewickelt. Die Inhalte von PayPal werden erst geladen, wenn du einen Tisch mit dieser Zahlungsart reserviert hast. Dann erhält PayPal unter anderem deine IP-Adresse, Angaben zu deinem Browser und die Zahlungsdaten und kann Cookies setzen. Wir speichern die Vorgangsnummer, den Betrag und den Zahlungsstatus. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.
+PayPal ist für die eigene Verarbeitung selbst verantwortlich und kann Daten auch außerhalb der EU verarbeiten. Näheres steht in der Datenschutzerklärung von PayPal: https://www.paypal.com/de/webapps/mpp/ua/privacy-full
+{%- endif %}
+{%- if waitlist %}
+
+4. Warteliste
+Trägst du dich in die Warteliste ein, speichern wir deine E-Mail-Adresse und benachrichtigen dich, wenn wieder ein Tisch frei ist. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit für die Zukunft widerrufen, am einfachsten über den Abmeldelink in jeder Benachrichtigung.
+Wir löschen den Eintrag, wenn du dich abmeldest, wenn du mit derselben Adresse einen Tisch gebucht und bezahlt hast, spätestens aber mit dem Abschluss der Veranstaltung in unserem Buchungssystem.
+{%- endif %}
+
+{{ 5 if waitlist else 4 }}. Cookies und Server-Protokolle
+Die Seite setzt ein technisch notwendiges Sitzungs-Cookie. Es ordnet deine Buchung deinem Browser zu und schützt die Formulare vor Missbrauch. Dafür ist keine Einwilligung nötig (§ 25 Abs. 2 Nr. 2 TDDDG). Tracking oder Werbung gibt es nicht.
+Beim Aufruf der Seite verarbeitet der Server technisch bedingt deine IP-Adresse, den Zeitpunkt, die aufgerufene Adresse und Angaben zu deinem Browser. Das ist nötig, um die Seite auszuliefern und vor Angriffen zu schützen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse ist der sichere Betrieb. Protokolle löschen wir nach [Dauer, z. B. 14 Tagen].
+
+{{ 6 if waitlist else 5 }}. Empfänger
+Zugriff haben nur die Personen, die den Flohmarkt organisieren oder die Seite technisch betreuen. Außerdem setzen wir folgende Dienstleister ein:
+- Hosting: [Anbieter und Sitz oder „eigener Server“]
+- E-Mail-Versand: [Anbieter und Sitz]
+[Falls ein Dienstleister Daten außerhalb der EU verarbeitet: Land und Grundlage der Übermittlung nennen]
+
+{{ 7 if waitlist else 6 }}. Speicherdauer
+Buchungsdaten löschen wir [Frist, z. B. 6 Monate] nach der Veranstaltung. Daten, die wir aus steuerlichen Gründen aufbewahren müssen, löschen wir nach Ablauf der gesetzlichen Fristen.
+
+{{ 8 if waitlist else 7 }}. Deine Rechte
+Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. Eine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen. Eine Nachricht an die oben genannte Adresse genügt.
+Verarbeiten wir Daten auf Grundlage eines berechtigten Interesses, kannst du dem aus Gründen, die sich aus deiner besonderen Situation ergeben, jederzeit widersprechen.
+Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei: [Name der Aufsichtsbehörde deines Bundeslands]
+
+Eine automatisierte Entscheidungsfindung oder Profiling findet nicht statt.
+
+Stand: [Monat und Jahr]
+{% endautoescape %}
