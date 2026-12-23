@@ -100,7 +100,8 @@ Booking stays closed until tables, prices and a payment deadline exist. In the a
 3. **Bankverbindung:** enter the account for bank transfers.
 4. **Seiteninhalt** and **FAQ:** describe the event.
 5. **E-Mail-Texte:** check the texts, especially the reply instructions.
-6. **Rechtliches:** add privacy notice and imprint. The app does not ship legal texts.
+6. **Rechtliches:** add privacy notice and imprint. A German template for the privacy notice can be inserted there. Fill in
+   the gaps and check it before publishing, it is not legal advice.
 
 ## Configuration
 
