@@ -1,0 +1,5 @@
+{% if legal_pages %}
+<footer class="legal-footer"><nav aria-label="Rechtliches">
+{% for endpoint, title in legal_pages %}<a href="{{ url_for(endpoint) }}">{{ title }}</a>{% endfor %}
+</nav></footer>
+{% endif %}

@@ -161,6 +161,13 @@ GiroCode requires `CURRENCY=EUR`. Without a configured account no bank details a
 shown on the page, so enter it before offering bank transfers. Sensible
 defaults are used until something is saved via the admin page.
 
+## Privacy notice and imprint
+
+Enter both texts under **Rechtliches** (`/admin/legal`). Once a text is saved, the
+public pages link to `/datenschutz` or `/impressum`; the booking form also points to
+the privacy notice. Texts are plain text with line breaks and are kept when an event
+is archived. The application ships no legal texts.
+
 ## PayPal webhook (optional but recommended)
 
 Normally the browser confirms payment itself by calling `/api/capture-order`

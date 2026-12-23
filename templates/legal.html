@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ title }} – {{ event_title }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="booking-body">
+<main class="booking-wrap">
+  <header class="booking-header"><h1>{{ title }}</h1></header>
+  <section class="card legal-text">{{ text }}</section>
+  <p><a href="{{ url_for('index') }}">Zur Buchungsseite</a></p>
+</main>
+{% include "_legal_footer.html" %}
+</body>
+</html>

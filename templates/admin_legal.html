@@ -1,0 +1,21 @@
+{% extends "admin_base.html" %}
+{% block title %}Admin – Rechtliches{% endblock %}
+{% block heading %}Rechtliches{% endblock %}
+{% block content %}
+{% for page, title, text in pages %}
+<div class="card form-card">
+  <h2>{{ title }}</h2>
+  <p class="hint">Ist hier ein Text hinterlegt, erscheint unten auf den öffentlichen Seiten ein Link
+    dorthin. Zeilenumbrüche werden übernommen, Formatierungen nicht. Der Text bleibt beim Archivieren
+    erhalten.{% if page == 'privacy' %} Die App speichert Name, E-Mail, Telefonnummer und
+    Buchungsdaten, setzt ein Sitzungs-Cookie, versendet E-Mails und bindet PayPal ein, falls
+    angeboten.{% endif %}</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="page" value="{{ page }}">
+    <label>Text<textarea name="text" rows="14" maxlength="50000">{{ text }}</textarea></label>
+    <div class="form-actions"><button type="reset" class="secondary">Zurücksetzen</button><button type="submit">Speichern</button></div>
+  </form>
+</div>
+{% endfor %}
+{% endblock %}
