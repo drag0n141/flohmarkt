@@ -37,7 +37,7 @@ repository is public.
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt gunicorn
+pip install -r requirements.txt
 
 cp .env.example .env
 # fill in the values below
