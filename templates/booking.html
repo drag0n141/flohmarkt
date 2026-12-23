@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deine Buchung – {{ event_title }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="booking-body">
+<main class="booking-wrap">
+  <header class="booking-header"><h1>Deine Buchung</h1><p class="event-info">{{ event_title }}</p></header>
+
+  <section class="card">
+    {% if reg.payment_review %}
+    <p class="booking-status-label">Zahlung wird geklärt</p>
+    <p>Wir prüfen deine Zahlung und melden uns bei dir. <strong>Bitte bezahle nicht erneut.</strong></p>
+    {% elif reg.status == 'paid' %}
+    <p class="booking-status-label">Zahlung bestätigt</p>
+    <p>Dein Tisch ist verbindlich gebucht.</p>
+    {% elif reg.status == 'pending' %}
+    <p class="booking-status-label">Zahlung ausstehend</p>
+    <p>Dein Tisch ist bis <strong>{{ deadline }}</strong> reserviert.</p>
+    {% else %}
+    <p class="booking-status-label">Storniert oder abgelaufen</p>
+    <p>Der Tisch ist nicht mehr für dich reserviert.</p>
+    {% endif %}
+    <div class="booking-summary"><dl>
+      <div><dt>Name</dt><dd>{{ reg.name }}</dd></div>
+      <div><dt>Tisch</dt><dd>{{ reg.table_number }}</dd></div>
+      <div><dt>Zahlungsart</dt><dd>{{ 'Überweisung' if reg.payment_method == 'sepa' else 'PayPal' }}</dd></div>
+      {% if reg.payment_method == 'sepa' and reg.status == 'pending' and not reg.payment_review %}<div><dt>Verwendungszweck</dt><dd>{{ reg.payment_reference }}</dd></div>{% endif %}
+      <div class="summary-total"><dt>{{ 'Bezahlt' if reg.status == 'paid' else 'Betrag' }}</dt><dd>{{ reg.price|admin_money }} {{ currency }}</dd></div>
+    </dl></div>
+  </section>
+
+  {% if reg.status in ('pending', 'paid') %}
+  {% if reg.cancel_requested_at %}
+  <section class="card">
+    <h2>Stornoanfrage</h2>
+    <p role="status">Deine Anfrage vom {{ reg.cancel_requested_at|admin_datetime }} Uhr ist eingegangen. Bis der Veranstalter sie bestätigt, bleibt deine Buchung bestehen.</p>
+  </section>
+  {% elif reg.cancel_declined_at %}
+  <section class="card">
+    <h2>Stornoanfrage</h2>
+    <p>Deine Anfrage wurde nicht angenommen, deine Buchung besteht weiter. Bei Fragen wende dich bitte an den Veranstalter.</p>
+  </section>
+  {% elif can_cancel %}
+  <details class="card" {% if error %}open{% endif %}>
+    <summary>Stornierung anfragen</summary>
+    <p>Der Veranstalter prüft deine Anfrage. Bis dahin bleibt deine Buchung bestehen{% if reg.status == 'pending' %} und die Zahlungsfrist läuft weiter{% endif %}.</p>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ url_for('booking_request_cancellation', token=token) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Nachricht (optional)<input name="note" maxlength="300"></label>
+      <button type="submit">Stornierung anfragen</button>
+    </form>
+  </details>
+  {% endif %}
+  {% endif %}
+  <p><a href="{{ url_for('index') }}">Zur Buchungsseite</a></p>
+</main>
+</body>
+</html>

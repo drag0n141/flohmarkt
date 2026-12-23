@@ -4,6 +4,7 @@ from . import (
     admin_content,
     admin_events,
     admin_inventory,
+    booking_link,
     payments,
     public,
 )

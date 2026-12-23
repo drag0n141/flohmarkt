@@ -1,6 +1,6 @@
 from flask import flash, redirect, render_template, request, url_for
 
-from ..config import DEFAULT_EVENT_INFO, DEFAULT_EVENT_TITLE
+from ..config import DEFAULT_EVENT_INFO, DEFAULT_EVENT_TITLE, PUBLIC_URL
 from ..web import app, flash_error, login_required
 from ..utils import utcnow
 from ..database import get_db, get_setting, set_setting
@@ -39,6 +39,7 @@ def admin_emails():
         sepa_body=sepa_body,
         reminder_subject=reminder_subject,
         reminder_body=reminder_body,
+        public_url=PUBLIC_URL,
         templates={kind: get_email_template(db, kind) for kind in EMAIL_TEMPLATE_DEFAULTS},
         sepa_hold_hours=active_event(db)["sepa_hold_hours"],
         reminder_hours=active_event(db)["reminder_hours"],

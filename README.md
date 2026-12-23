@@ -66,6 +66,7 @@ the routes and starts the background thread. The application code lives in the
 | `paypal` | PayPal API calls |
 | `emails` | Templates and outbox |
 | `mailer` | SMTP delivery |
+| `links` | Signed links for emails |
 | `tasks` | Background loop and payment reminders |
 | `archive` | Event snapshots and archiving |
 | `routes/*` | Public, payment and admin endpoints |
@@ -93,6 +94,7 @@ monkeypatch to every module that uses the patched name.
 | `SMTP_USER` / `SMTP_PASSWORD` | SMTP login, if required | — |
 | `SMTP_FROM` | Sender address | same as `SMTP_USER` |
 | `SMTP_USE_TLS` | Use STARTTLS with certificate verification | `true` |
+| `PUBLIC_URL` | Public base URL, e.g. `https://flohmarkt.example.org`; enables personal booking links in emails. Leave empty to disable them | — |
 | `DISABLE_BACKGROUND_TASKS` | Disable expiry, reminder scheduling, and outbox processing (tests/maintenance only) | `false` |
 
 `SECRET_KEY` is required at startup; configure `ADMIN_PASSWORD` to enable admin login.
@@ -296,6 +298,18 @@ booking without consuming another voucher or queuing another email.
 `POST /api/booking/check` can reconcile an existing PayPal order using its server
 status; it never creates an order or captures a payment. Both summary responses
 use `Cache-Control: no-store`. Actual capture remains tied to PayPal approval.
+
+### Personal booking link
+
+With `PUBLIC_URL` set, confirmations, transfer notices and reminders contain a signed
+link to `/buchung/<token>`. It works on any device and shows the booking status.
+Use `{{link}}` in a template to place it; otherwise it is appended to the text.
+Treat it like a password: anyone who has the link can see the booking summary. Links
+become invalid when the booking's email address or `SECRET_KEY` changes.
+
+Visitors can request a cancellation there but never cancel themselves. The table
+stays reserved and payment deadlines keep running until an admin cancels the booking
+or declines the request in the booking details.
 
 ## Admin booking management
 
