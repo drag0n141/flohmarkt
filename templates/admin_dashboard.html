@@ -10,6 +10,7 @@
 {% if failed_emails %}
 <p class="notice error" role="alert"><strong>{{ failed_emails }} E-Mails mit Versandfehler.</strong> Insgesamt {{ pending_emails }} ausstehend. Fehlgeschlagene Zustellungen werden automatisch erneut versucht.</p>
 {% else %}<p class="hint">E-Mail-Versand: {{ pending_emails }} ausstehend.</p>{% endif %}
+{% if cancellation_requests %}<p class="notice error"><strong>Offene Stornoanfragen: {{ cancellation_requests }}.</strong> <a href="{{ url_for('admin_dashboard', filter='cancellation') }}">Anzeigen</a></p>{% endif %}
 <nav class="tabs" aria-label="Ansicht">
 <a href="{{ url_for('admin_dashboard') }}" class="{{ 'active' if view == 'active' else '' }}">Aktive Buchungen</a>
 <a href="{{ url_for('admin_dashboard', view='history') }}" class="{{ 'active' if view == 'history' else '' }}">Verlauf</a>
@@ -56,7 +57,7 @@
 <form method="get" class="filter-bar">
 <input type="hidden" name="view" value="{{ view }}">
 <label>Suche<input type="search" name="q" value="{{ search }}" placeholder="Name, E-Mail, Tisch oder Referenz"></label>
-<label>Status<select name="filter"><option value="">Alle</option><option value="pending" {% if booking_filter == 'pending' %}selected{% endif %}>Offene Zahlungen</option><option value="review" {% if booking_filter == 'review' %}selected{% endif %}>Zahlung prüfen</option></select></label>
+<label>Status<select name="filter"><option value="">Alle</option><option value="pending" {% if booking_filter == 'pending' %}selected{% endif %}>Offene Zahlungen</option><option value="review" {% if booking_filter == 'review' %}selected{% endif %}>Zahlung prüfen</option><option value="cancellation" {% if booking_filter == 'cancellation' %}selected{% endif %}>Stornoanfragen</option></select></label>
 <button type="submit">Filtern</button><a class="btn secondary" href="{{ url_for('admin_dashboard', view=view) }}">Zurücksetzen</a>
 </form>
 <p class="hint">{{ registrations|length }} Buchungen · Alle Zeiten in deutscher Ortszeit</p>
@@ -67,7 +68,7 @@
 <td><a href="{{ url_for('admin_edit_registration', registration_id=r.id) }}" data-booking-detail><strong>{{ r.table_number }}</strong></a></td>
 <td><a href="{{ url_for('admin_edit_registration', registration_id=r.id) }}" data-booking-detail>{{ r.name }}</a><span class="cell-detail">{{ r.email }}</span></td>
 <td>{{ r.price|admin_money }} {{ currency }}<span class="cell-detail">{{ 'Überweisung' if r.payment_method == 'sepa' else 'PayPal' }}</span></td>
-<td><span class="badge {{ r.status }}">{{ r.status|status_label }}</span>{% if r.payment_review %}<span class="cell-detail error-text">Zahlung prüfen</span>{% elif r.payment_received_at and r.status != 'paid' %}<span class="cell-detail">Zahlungseingang erfasst</span>{% endif %}</td>
+<td><span class="badge {{ r.status }}">{{ r.status|status_label }}</span>{% if r.payment_review %}<span class="cell-detail error-text">Zahlung prüfen</span>{% elif r.payment_received_at and r.status != 'paid' %}<span class="cell-detail">Zahlungseingang erfasst</span>{% endif %}{% if r.cancel_requested_at and r.status != 'cancelled' %}<span class="cell-detail error-text">Storno angefragt</span>{% endif %}</td>
 <td>{{ display_deadline(r) if r.status == 'pending' else '–' }}</td>
 <td><div class="booking-actions">
                 {% if view != 'history' and r.status != 'cancelled' %}

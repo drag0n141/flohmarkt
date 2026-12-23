@@ -34,6 +34,18 @@
     </form>
   </section>
   {% endif %}
+  {% if reg.cancel_requested_at and reg.status != 'cancelled' %}
+  <section class="card form-card">
+    <h2>Stornoanfrage</h2>
+    <p>Der Teilnehmer hat am {{ reg.cancel_requested_at|admin_datetime }} Uhr um Stornierung gebeten.{% if reg.cancel_request_note %} Nachricht: „{{ reg.cancel_request_note }}“{% endif %}</p>
+    <p class="hint">Zum Annehmen die Buchung unten stornieren. Beim Ablehnen bleibt sie unverändert bestehen.</p>
+    <form method="post" action="{{ url_for('admin_decline_cancellation', registration_id=reg.id) }}"
+          onsubmit="return confirm('Stornoanfrage ablehnen? Die Buchung bleibt bestehen.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="secondary small">Anfrage ablehnen</button>
+    </form>
+  </section>
+  {% endif %}
   <details class="detail-help">
     <summary>Hinweise zu Änderungen</summary>
     <p class="hint">Noch nicht versendete E-Mails werden mit den aktuellen Buchungsdaten neu vorbereitet. Bereits versendete Nachrichten werden nicht erneut verschickt. Bitte informiere den Teilnehmer bei Bedarf selbst.</p>

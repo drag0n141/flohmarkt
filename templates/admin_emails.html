@@ -2,6 +2,7 @@
 {% block title %}Admin – E-Mail-Texte{% endblock %}
 {% block heading %}E-Mail-Texte{% endblock %}
 {% block content %}
+{% set link_hint = " {{link}} ist der persönliche Buchungslink. Fehlt der Platzhalter, wird der Link automatisch am Ende angehängt." if public_url else " Der Buchungslink ist inaktiv, solange PUBLIC_URL nicht gesetzt ist." %}
 <div class="tabs email-tabs" role="tablist" aria-label="E-Mail-Vorlage">
 {% for id, label in [('confirmation', 'Zahlungsbestätigung'), ('sepa', 'Überweisungs-Hinweis'), ('reminder', 'Zahlungserinnerung'), ('cancelled', 'Stornierung'), ('expired', 'Ablauf der Reservierung')] %}
 <button type="button" role="tab" id="tab-{{ id }}" aria-controls="email-{{ id }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ '0' if loop.first else '-1' }}">{{ label }}</button>
@@ -12,7 +13,7 @@
       <p class="hint">Wird verschickt, sobald eine Zahlung bestätigt ist (PayPal automatisch,
         Überweisung nach manueller Bestätigung). Verfügbare Platzhalter:
         <code>{{ '{{name}}' }}</code>, <code>{{ '{{tisch}}' }}</code>, <code>{{ '{{preis}}' }}</code>,
-        <code>{{ '{{gutschein}}' }}</code> (leer, falls keiner verwendet wurde).</p>
+        <code>{{ '{{gutschein}}' }}</code> (leer, falls keiner verwendet wurde), <code>{{ '{{link}}' }}</code>.{{ link_hint }}</p>
       <form method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="kind" value="confirmation">
@@ -29,7 +30,8 @@
         den Text – sie sind nirgendwo sonst hinterlegt. Verfügbare Platzhalter:
         <code>{{ '{{name}}' }}</code>, <code>{{ '{{tisch}}' }}</code>, <code>{{ '{{preis}}' }}</code>,
         <code>{{ '{{referenz}}' }}</code> (Verwendungszweck), <code>{{ '{{frist}}' }}</code>
-        (Zahlungsfrist, aktuell {{ sepa_hold_hours }} Stunden ab Reservierung – einstellbar unter <a href="{{ url_for('admin_pricing') }}">Preise & Fristen</a>).</p>
+        (Zahlungsfrist, aktuell {{ sepa_hold_hours }} Stunden ab Reservierung – einstellbar unter <a href="{{ url_for('admin_pricing') }}">Preise & Fristen</a>),
+        <code>{{ '{{link}}' }}</code>.{{ link_hint }}</p>
       <form method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="kind" value="sepa">
@@ -57,7 +59,7 @@
         Läuft als Hintergrundprozess direkt in der App, unabhängig davon, ob gerade jemand die
         Seite besucht. Verfügbare Platzhalter:
         <code>{{ '{{name}}' }}</code>, <code>{{ '{{tisch}}' }}</code>, <code>{{ '{{preis}}' }}</code>,
-        <code>{{ '{{referenz}}' }}</code>, <code>{{ '{{frist}}' }}</code>.</p>
+        <code>{{ '{{referenz}}' }}</code>, <code>{{ '{{frist}}' }}</code>, <code>{{ '{{link}}' }}</code>.{{ link_hint }}</p>
       <form method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="kind" value="reminder">
