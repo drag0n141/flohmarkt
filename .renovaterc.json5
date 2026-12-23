@@ -2,7 +2,8 @@
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: [
     "github>home-operations/renovate-presets#12.0.0",
-    "github>drag0n141/home-ops//.renovate/autoMerge.json5",
+    "github>drag0n141/flohmarkt//.renovate/autoMerge.json5",
+    "github>drag0n141/flohmarkt//.renovate/groups.json5",
     "github>drag0n141/renovate-config:pr-labels",
     ":timezone(Europe/Berlin)",
   ],

@@ -1,0 +1,14 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  packageRules: [
+    {
+      description: "Keep Python in the Dockerfile and in CI on the same version",
+      groupName: "Python",
+      matchDatasources: ["docker", "github-releases"],
+      matchDepNames: ["python"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+  ],
+}
