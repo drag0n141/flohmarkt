@@ -1,480 +1,310 @@
-# Flohmarkt – Table Registration
+# Flohmarkt
 
-### Teilnehmerliste für vor Ort
+Let visitors book and pay for their own table at a flea market: they pick a free table on the floor plan, pay by PayPal
+or bank transfer, and the organizer manages everything in the browser.
 
-Unter **Buchungen → Aktive Buchungen** sowie im **Lageplan** stehen zwei Exporte bereit:
+![Booking page with a floor plan showing free, reserved and taken tables](docs/screenshots/booking.png)
 
-- **Teilnehmerliste / PDF** öffnet eine Druckansicht im A4-Querformat. Über
-  **Drucken / als PDF speichern** lässt sie sich ausdrucken oder im Browser als PDF speichern.
-- **CSV für Excel** lädt eine UTF-8-Datei mit Semikolon als Trennzeichen und deutschen Dezimalzahlen herunter.
+- **Self-hosted:** one container, SQLite storage, no external database
+- **PayPal and bank transfer**, with a GiroCode that fills in the transfer in the banking app
+- **Automatic emails** for confirmations, reminders, cancellations and freed tables, all editable
+- **Reusable:** archive an event and start the next one with the same plan, prices and texts
+- **Works on desktop and phone**
 
-Beide enthalten alle aktiven Buchungen der aktuellen Veranstaltung, unabhängig von Suche
-und Filtern, numerisch nach Tischnummer sortiert: Tisch, Name, Zahlungsstatus, offener Betrag
-sowie freie Spalten für Anwesenheit und Notizen. Stornierte, abgelaufene und archivierte
-Buchungen sind ausgeschlossen. Unklare Zahlungen werden als **Zahlung prüfen** ohne offenen
-Betrag ausgegeben. Anwesenheit und Notizen werden auf dem Ausdruck bzw. in der CSV ergänzt;
-sie werden nicht in der Anwendung gespeichert. Die Exporte sind nur für angemeldete Admins zugänglich.
+The interface is in German.
 
-A small Flask web app for allocating tables at a flea market: visitors
-register, pick a free table (either from a simple grid or an optional
-uploaded floor plan with clickable markers), and pay the table fee — either
-directly via PayPal (server-side Orders API v2, table booked immediately on
-payment) or via bank transfer (SEPA), where the table is held for the configured payment period
-until an admin manually confirms the incoming payment. Which of the two
-payment methods are actually offered is configurable in the admin area. Unpaid PayPal holds expire automatically after 10 minutes.
+## Contents
 
-Discounted prices for members are handled via voucher codes rather than
-automatic detection. An admin area (`/admin`) shows all registrations, lets
-you manage the floor plan and voucher codes, confirm SEPA payments, and
-edit the wording of the automated emails.
+- [Screenshots](#screenshots)
+- [Quick start](#quick-start)
+- [Installation](#installation)
+- [First setup](#first-setup)
+- [Configuration](#configuration)
+- [Features](#features)
+- [Administration](#administration)
+- [Operation](#operation)
+- [Development](#development)
+- [Technical details](#technical-details)
+- [License](#license)
 
-The public-facing UI text is in German (the app targets a German-speaking
-flea market); code, comments, and this README are in English since the
-repository is public.
+## Screenshots
 
-## Setup
+| Bookings | Booking details |
+|---|---|
+| ![Booking overview with table counts, filters and open cancellation requests](docs/screenshots/bookings.png) | ![Side panel with a booking and its cancellation request](docs/screenshots/booking-details.png) |
+| **Floor plan** | **Prices and deadlines** |
+| ![Admin floor plan with the status of every table](docs/screenshots/plan.png) | ![Payment methods and payment deadline](docs/screenshots/pricing.png) |
+| **Email texts** | **Events** |
+| ![Editor for the bank transfer email with placeholders](docs/screenshots/emails.png) | ![Current event with totals and the archive form](docs/screenshots/events.png) |
+
+On the phone, from choosing a table to the GiroCode and the personal booking link:
+
+<p>
+  <img src="docs/screenshots/phone-tables.png" alt="Table list on a phone" width="250">
+  <img src="docs/screenshots/phone-transfer.png" alt="Reservation with payment reference and GiroCode on a phone" width="250">
+  <img src="docs/screenshots/phone-booking-link.png" alt="Personal booking page on a phone" width="250">
+</p>
+
+## Quick start
+
+To try it locally:
 
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 
-cp .env.example .env
-# fill in the values below
-
-python app.py        # dev server → http://localhost:5000
+export SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))")
+export ADMIN_PASSWORD=demo SESSION_COOKIE_SECURE=false PAYMENT_METHODS=sepa
+python app.py
 ```
 
-For production, run behind a WSGI server (e.g. `gunicorn -w 2 --timeout 120 -b 0.0.0.0:8000 app:app`)
-and a reverse proxy with HTTPS — HTTPS is required for live PayPal payments.
+Then open <http://localhost:5000/admin> and follow [First setup](#first-setup). The booking page is at
+<http://localhost:5000/>.
 
-## Code layout
+## Installation
 
-`app.py` is the entry point (`app:app`). It initializes the database, registers
-the routes and starts the background thread. The application code lives in the
-`flohmarkt` package:
+1. **Create the configuration** and fill in the [required variables](#required):
 
-| Module | Responsibility |
+   ```bash
+   cp .env.example .env
+   python3 -c "import secrets; print(secrets.token_hex(32))"   # value for SECRET_KEY
+   ```
+
+   Set `DB_PATH=/data/flohmarkt.db` so that the database ends up in the volume.
+
+2. **Start the container:**
+
+   ```bash
+   docker run -d --name flohmarkt --env-file .env -p 8000:8000 \
+     -v flohmarkt_data:/data \
+     -v flohmarkt_uploads:/app/static/uploads \
+     ghcr.io/drag0n141/flohmarkt:latest
+   ```
+
+3. **Put a reverse proxy with HTTPS in front of it.** Admin login and bookings need HTTPS because session cookies are
+   marked `Secure`. The proxy must set `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`.
+
+### Kubernetes
+
+- Persist `/data` and `/app/static/uploads`, writable for UID 1000.
+- With `readOnlyRootFilesystem: true`, also mount an `emptyDir` at `/tmp`.
+- Run a single replica. The container already starts two workers.
+
+## First setup
+
+Booking stays closed until tables, prices and a payment deadline exist. In the admin area:
+
+1. **Preise & Fristen:** choose the payment methods, set the payment deadline and create a public tariff.
+2. **Tische & Lageplan:** add tables, assign the tariff, and optionally upload a plan and place the tables on it.
+3. **Bankverbindung:** enter the account for bank transfers.
+4. **Seiteninhalt** and **FAQ:** describe the event.
+5. **E-Mail-Texte:** check the texts, especially the reply instructions.
+6. **Rechtliches:** add privacy notice and imprint. The app does not ship legal texts.
+
+## Configuration
+
+Infrastructure settings are environment variables, see [`.env.example`](.env.example). Everything about the event
+itself is managed in the admin area and takes effect without a restart.
+
+### Required
+
+| Variable | Description |
 |---|---|
-| `config` | Environment variables and constants |
-| `web` | Flask app, CSRF, rate limiting, security headers, session helpers |
-| `utils` | Input validation and small helpers |
-| `database` | Connections, transactions, schema and migrations |
-| `events` | Active event, tariffs, deadlines |
-| `bookings` | Table, voucher and payment state changes |
-| `paypal` | PayPal API calls |
-| `payment_methods` | Offered payment methods |
-| `emails` | Templates and outbox |
-| `mailer` | SMTP delivery |
-| `bank` | Bank account and GiroCode |
-| `links` | Signed links for emails |
-| `waitlist` | Waitlist entries and notifications |
-| `tasks` | Background loop and payment reminders |
-| `archive` | Event snapshots and archiving |
-| `routes/*` | Public, payment and admin endpoints |
+| `SECRET_KEY` | Signs sessions and email links, at least 32 characters. Changing it signs everyone out and invalidates all links already sent |
+| `ADMIN_PASSWORD` | Password for `/admin`. Without it nobody can sign in |
 
-Tests access these modules through `tests/app_modules.py`, which applies a
-monkeypatch to every module that uses the patched name.
+### Email and links
 
-## Environment variables
-
-| Variable | Description | Default |
+| Variable | Default | Description |
 |---|---|---|
-| `CURRENCY` | ISO currency code for PayPal | `EUR` |
-| `PAYMENT_METHODS` | Initial payment methods (`paypal,sepa`, `sepa`, or `paypal`), imported once on first start; afterwards managed in `/admin/pricing` | `paypal,sepa` |
-| `PAYPAL_CLIENT_ID` | PayPal REST app Client ID | — |
-| `PAYPAL_CLIENT_SECRET` | PayPal REST app Secret | — |
-| `PAYPAL_MODE` | `sandbox` or `live` | `sandbox` |
-| `PAYPAL_WEBHOOK_ID` | Enables the `/webhooks/paypal` fallback (see below); leave empty to disable | — |
-| `DB_PATH` | Path to the SQLite database file | `flohmarkt.db` |
-| `ADMIN_PASSWORD` | Password for `/admin` | — |
-| `SECRET_KEY` | Required random session secret, at least 32 characters; unsafe values fail startup (generate with `python3 -c "import secrets; print(secrets.token_hex(32))"`) | — |
-| `SESSION_COOKIE_SECURE` | Set to `false` to test locally over plain HTTP | `true` |
-| `FLASK_DEBUG` | Enable Flask debug mode (only relevant when run via `python app.py`) | `false` |
-| `SMTP_HOST` | SMTP server for outgoing emails; leave empty to disable all email sending | — |
-| `SMTP_PORT` | SMTP port | `587` |
-| `SMTP_USER` / `SMTP_PASSWORD` | SMTP login, if required | — |
-| `SMTP_FROM` | Sender address | same as `SMTP_USER` |
-| `SMTP_USE_TLS` | Use STARTTLS with certificate verification | `true` |
-| `PUBLIC_URL` | Public base URL, e.g. `https://flohmarkt.example.org`; enables personal booking links in emails. Leave empty to disable them | — |
-| `DISABLE_BACKGROUND_TASKS` | Disable expiry, reminder scheduling, and outbox processing (tests/maintenance only) | `false` |
+| `PUBLIC_URL` | – | Public address, e.g. `https://flohmarkt.example.org`, without a path. Enables booking links and the waitlist |
+| `SMTP_HOST` | – | Mail server. Empty = no emails are sent, they stay queued |
+| `SMTP_PORT` | `587` | Port |
+| `SMTP_USER`, `SMTP_PASSWORD` | – | Login, if required |
+| `SMTP_FROM` | `SMTP_USER` | Sender address. It should accept replies |
+| `SMTP_USE_TLS` | `true` | STARTTLS with certificate verification |
 
-`SECRET_KEY` is required at startup; configure `ADMIN_PASSWORD` to enable admin login.
-PayPal credentials are needed when PayPal is offered. Configure SMTP before
-offering bank transfers so visitors can receive the bank details.
+### PayPal
 
-## Which payment methods are offered
+| Variable | Default | Description |
+|---|---|---|
+| `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` | – | Credentials of the PayPal REST app |
+| `PAYPAL_MODE` | `sandbox` | `sandbox` or `live` |
+| `PAYPAL_WEBHOOK_ID` | – | Enables the [webhook](#paypal-webhook) |
 
-Choose PayPal, bank transfer or both under **Preise & Fristen** (`/admin/pricing`).
-Changes apply immediately without a restart; at least one method stays enabled.
-PayPal can only be enabled when `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` are set.
-Existing reservations keep their payment method and can still be paid after it has
-been disabled. The selection is kept when an event is archived.
+### Other
 
-`PAYMENT_METHODS` is imported once, on the first start with this version, and ignored
-afterwards. It can be removed from the deployment after that start.
+| Variable | Default | Description |
+|---|---|---|
+| `CURRENCY` | `EUR` | ISO currency code. The GiroCode needs `EUR` |
+| `PAYMENT_METHODS` | `paypal,sepa` | Only read on the first start, afterwards managed under **Preise & Fristen** |
+| `DB_PATH` | `/data/flohmarkt.db` (image) | SQLite file |
+| `SESSION_COOKIE_SECURE` | `true` | Set to `false` for local use without HTTPS |
+| `FLASK_DEBUG` | `false` | Debug mode for `python app.py` |
+| `DISABLE_BACKGROUND_TASKS` | `false` | Stops expiry, reminders and email delivery. For tests and maintenance only |
 
-## Bank transfer (SEPA) as a payment option
+### PayPal webhook
 
-At registration, visitors choose between PayPal and bank transfer (if both
-are enabled — see above). Bank transfer:
-1. Holds the table for the payment deadline configured under **Preise & Fristen** instead of the
-   10-minute PayPal hold.
-2. Queues an email for background delivery with the bank details, amount, and a payment
-   reference (`FLOHMARKT-<table number>`) so incoming transfers can be
-   matched — see **Editable emails** below for where those bank details
-   (IBAN/BIC/account holder) are configured.
-3. Requires an admin to manually confirm the incoming payment in `/admin`
-   (button "Zahlungseingang erfassen"). Confirming an active reservation
-   books the table and queues a confirmation email. A payment for an expired
-   or cancelled reservation is recorded for manual review without taking
-   another visitor's table.
+The browser normally confirms a payment itself. The webhook covers the case where the tab is closed too early.
 
-If the transfer never arrives, the reservation and table are released
-automatically once the stored reservation deadline has passed, same as an expired PayPal
-hold.
+1. In the PayPal Developer Dashboard, open your app and add a webhook for `<PUBLIC_URL>/webhooks/paypal`.
+2. Subscribe to **Payment capture completed**.
+3. Copy the webhook ID into `PAYPAL_WEBHOOK_ID`.
 
-## Editable emails
+## Features
 
-Payment confirmations, SEPA notices, payment reminders, cancellations, and expiry notices can be edited in `/admin/emails`, including subject and body, with
-placeholders that get substituted at send time:
+### Booking
 
-- **Confirmation** (`{{name}}`, `{{tisch}}`, `{{preis}}`, `{{gutschein}}`)
-- **SEPA notice/reminder** (`{{name}}`, `{{tisch}}`, `{{preis}}`, `{{referenz}}`, `{{frist}}`)
-- **Cancellation** (`{{name}}`, `{{tisch}}`, `{{preis}}`, `{{grund}}`): sent when an admin
-  cancels a booking with "Teilnehmer per E-Mail informieren" checked. The line
-  containing `{{grund}}` is dropped when no reason is given.
-- **Waitlist** (`{{anzahl}}`, `{{link}}`, `{{abmelden}}`)
-- **Expiry** (`{{name}}`, `{{tisch}}`, `{{preis}}`, `{{referenz}}`, `{{frist}}`): sent
-  automatically when a bank-transfer reservation expires unpaid. Expired PayPal holds
-  and reservations closed by archiving an event do not trigger an email.
-
-Deadlines are stored in UTC and displayed in `Europe/Berlin`, including
-daylight-saving time. Email subjects must be a single line.
-
-The bank account is configured once under **Bankverbindung** (`/admin/bank`). After a
-transfer booking, visitors see it on the page together with a GiroCode (EPC QR code)
-containing recipient, amount and payment reference. Templates access it through
-`{{kontoinhaber}}`, `{{iban}}` and `{{bic}}`. Customized templates from earlier versions
-may still contain hard-coded bank details; replace them so that both sources match. The
-GiroCode requires `CURRENCY=EUR`. Without a configured account no bank details are
-shown on the page, so enter it before offering bank transfers. Sensible
-defaults are used until something is saved via the admin page.
-
-## Waitlist
-
-When every active table is held or booked, visitors can leave their email address.
-This requires `SMTP_HOST` and `PUBLIC_URL`. Once a table becomes free, the background
-task emails everyone on the list; whoever books first gets the table. Everyone is
-notified once per sold-out phase and at most every six hours, so short PayPal holds
-do not cause repeated emails. A message still waiting for delivery is dropped when all
-tables are taken again.
-
-Every message contains a signed opt-out link. Entries are deleted on opt-out, after a
-paid booking with the same address, by an admin (`/admin/waitlist`), and when the event
-is archived. Addresses are not verified by a confirmation email.
-
-## Privacy notice and imprint
-
-Enter both texts under **Rechtliches** (`/admin/legal`). Once a text is saved, the
-public pages link to `/datenschutz` or `/impressum`; the booking form also points to
-the privacy notice. Texts are plain text with line breaks and are kept when an event
-is archived. The application ships no legal texts.
-
-## PayPal webhook (optional but recommended)
-
-Normally the browser confirms payment itself by calling `/api/capture-order`
-right after PayPal approval. If the tab closes after the server captured the payment but before the
-local booking was committed, the table
-would otherwise just expire after 10 minutes despite the money having been
-taken. The webhook is a server-to-server safety net for that case.
-
-Setup:
-1. In the PayPal Developer Dashboard, open your app → **Webhooks** → **Add Webhook**.
-2. URL: `https://<your-domain>/webhooks/paypal`.
-3. Subscribe to at least **Payment capture completed**.
-4. Copy the generated **Webhook ID** into `PAYPAL_WEBHOOK_ID`.
-
-Every incoming webhook call is verified against PayPal's own
-verify-webhook-signature endpoint before anything in it is trusted, and
-processing is idempotent — whether a payment gets confirmed via the
-browser call, the webhook, or (in rare cases) both, the table is only
-booked and the confirmation email queued only once. SMTP delivery is
-at-least-once; see the outbox notes below.
-
-
-## Booking and payment consistency
-
-Reservation, voucher consumption, cancellation, expiry, and payment finalization
-use short SQLite `BEGIN IMMEDIATE` transactions with conditional updates.
-The table must still belong to the registration before it can be booked or freed.
-PayPal and SMTP requests run outside write transactions.
-
-Browser payment requests require both a CSRF token and the signed browser
-session that created the registration. Registration IDs alone do not grant access.
-The public page supplies the CSRF token through a meta tag; JSON POST requests
-send it in `X-CSRFToken` and use `Content-Type: application/json`.
-The signature-verified PayPal webhook does not require a browser session or CSRF.
-
-Each registration stores separate PayPal create/capture idempotency keys before
-network requests. Existing orders are reused rather than overwritten. Capture
-retries first retrieve PayPal's order state to reconcile ambiguous timeouts.
-Completed capture IDs, amount, currency, and the order's registration reference
-are checked before booking. A late payment is persisted separately from the table
-allocation and shown as requiring review in the admin dashboard, including when
-the registration is cancelled. `Klärung erledigt` only marks the review complete;
-it never issues a refund. Refunds or alternative allocations must be arranged
-outside this application.
-
-SEPA reservations still start immediately and last for the configured payment period. This update does not add email verification, CAPTCHA, or additional
-reservation limits.
-
-## Email outbox
-
-Messages are rendered and queued transactionally with their booking event.
-A unique `(registration_id, kind)` constraint prevents duplicate confirmation
-and reminder jobs. Each WSGI worker checks the queue every 30 seconds. A shared
-SQLite lease prevents ordinary concurrent delivery by multiple workers; failed
-attempts retry with backoff from 30 seconds up to one hour. A crashed worker's
-lease becomes available again after five minutes. Reminder flags are set only
-after successful SMTP delivery. Pending notices/reminders are cancelled when
-no longer relevant. A message already being handed to SMTP cannot be recalled.
-
-SMTP acceptance and the SQLite acknowledgement cannot be one atomic operation.
-A crash between those operations can therefore cause a duplicate email; retries
-reuse the Message-ID, but recipient servers need not deduplicate it. The admin
-page shows pending and failed delivery counts. If `SMTP_HOST` is empty, jobs stay
-queued until SMTP is configured; the website does not claim they were delivered.
-Editing a template affects newly queued messages, not already rendered jobs.
-
-## Upgrading an existing installation
-
-1. Back up the SQLite database and uploaded floor plan before deployment.
-2. Keep the existing strong `SECRET_KEY`; no rotation is needed for this update.
-   It must now contain at least 32 characters and must not be an example value.
-3. Let active PayPal checkouts finish before switching versions (the normal hold
-   lasts 10 minutes). Old registrations have no browser owner binding and cannot
-   be claimed using their numeric ID. Existing order mappings still work for
-   verified webhooks; pending SEPA registrations can still be handled by admins.
-4. Stop the old workers before starting the new version against the database.
-   Startup adds the new columns and outbox/payment-receipt tables automatically.
-   Concurrent new workers serialize the migration; existing records are retained.
-5. Both existing and new SEPA registrations use `FLOHMARKT-<table number>`.
-   The reference intentionally remains the same when a table is rebooked.
-   Past messages are not reconstructed or resent; previously sent reminder flags
-   remain intact. Previously unrecorded payments require manual reconciliation.
-6. Keep background tasks enabled and test PayPal sandbox checkout and SMTP
-   delivery with the actual deployment configuration before accepting payments.
-
-The Docker command uses `/tmp` for Gunicorn worker temporary files. In Kubernetes,
-mount an `emptyDir` volume at `/tmp` and ensure it is writable by appuser (UID 1000).
-The mounted volume remains writable with `readOnlyRootFilesystem: true`.
-Also mount the database directory and `static/uploads` as writable volumes. Do not use Gunicorn `--preload`:
-maintenance threads are started when each worker imports the application.
-
-## Tests
-
-```bash
-pip install -r requirements.txt pytest
-python -m pytest -q
-node --check static/app.js
-node --check static/admin_floorplan.js
-node --test tests/test_frontend.cjs
-```
-
-Tests use temporary SQLite databases and mocked PayPal/SMTP calls; they never
-charge money or send email. They cover competing reservations and vouchers,
-rollback, late/repeated payments, ownership/CSRF checks, timeout reconciliation,
-email retries and concurrent leases, archiving and carry-over options, and
-upgrades from the legacy schema.
-The Node tests exercise frontend request construction and payment-state changes
-with a lightweight DOM stub; they do not test browser rendering or the real
-PayPal SDK. Run these commands before merging or publishing an image.
-The GitHub workflow runs this suite for every pull request. The image is only
-built and published after the tests have passed.
-
-
-Optional DOM interaction checks use the actual Flask-rendered page with jsdom:
-
-```bash
-npm install --prefix /tmp/flohmarkt-ui-test jsdom
-NODE_PATH=/tmp/flohmarkt-ui-test/node_modules python -m pytest -q
-```
-
-These additional checks cover mobile list selection, plan/list switching,
-preserved contact fields after table conflicts, session recovery, payment
-errors, and confirmation using current booking details. They do not replace a
-visual desktop/mobile check or PayPal sandbox testing.
-
-## Public booking flow
-
-The public page provides a mobile-friendly table list and an optional floor
-plan, a price summary, and separate pending, paid, expired, and payment-review
-screens. PayPal holds display their actual server deadline and remaining time.
-Transfer references can be copied from the reservation summary.
-
-Reloading recovers the latest booking for the current event and the same browser
-session. It does not recover a session after cookies have been cleared or in a
-different browser. Contact details are not stored in localStorage. A repeated
-submission for an already-held table owned by that browser returns the existing
-booking without consuming another voucher or queuing another email.
-
-`GET /api/booking` returns the session-owned summary. The CSRF-protected
-`POST /api/booking/check` can reconcile an existing PayPal order using its server
-status; it never creates an order or captures a payment. Both summary responses
-use `Cache-Control: no-store`. Actual capture remains tied to PayPal approval.
+- Tables are chosen on the floor plan or in a list with larger buttons.
+- **PayPal** holds the table for 10 minutes and books it as soon as the payment succeeds.
+- **Bank transfer** holds the table for the configured deadline. Visitors see the account, a payment reference
+  (`FLOHMARKT-<table number>`) and a GiroCode. An admin confirms the incoming payment.
+- Unpaid reservations expire on their own and free the table.
+- Reloading the page brings back the latest booking in the same browser.
 
 ### Personal booking link
 
-With `PUBLIC_URL` set, confirmations, transfer notices and reminders contain a signed
-link to `/buchung/<token>`. It works on any device and shows the booking status.
-Use `{{link}}` in a template to place it; otherwise it is appended to the text.
-Treat it like a password: anyone who has the link can see the booking summary. Links
-become invalid when the booking's email address or `SECRET_KEY` changes.
+Confirmations, transfer notices and reminders contain a link that shows the booking on any device. Visitors can
+request a cancellation there, but an admin decides. Until then the table stays reserved and payment deadlines continue.
 
-Visitors can request a cancellation there but never cancel themselves. The table
-stays reserved and payment deadlines keep running until an admin cancels the booking
-or declines the request in the booking details.
+Treat the link like a password. It becomes invalid when the email address of the booking changes.
 
-## Admin booking management
+### Waitlist
 
-Open `/admin` and click a participant name, table number or **Details** to open the side panel. On mobile it fills the screen; the overview keeps its filters and scroll position. The full edit page remains available without JavaScript. The edit page
-provides three separate forms:
+When all tables are held or taken, visitors can leave their email address. Once a table becomes free, everyone on the
+list gets an email, and whoever books first gets the table.
 
-- **Buchungsdaten:** correct the name, email address and phone number, including
-  historical registrations. Price, payment method and voucher are not editable.
-- **Reservierungsfrist verlängern:** add 1–720 whole hours to the current deadline
-  of an active, unpaid reservation. Repeated extensions build on the last deadline;
-  the creation date is preserved. Paid, cancelled and expired reservations cannot
-  be extended or resurrected. The default hold lengths remain unchanged.
-- **Tisch wechseln:** move an active pending or paid booking to a currently free
-  table. The move and release of the old table are atomic. Payment records, price,
-  voucher and deadline stay attached to the same registration. Concurrent requests
-  for the same target table cannot both succeed.
+- Everyone is notified once per sold-out phase and at most every six hours.
+- Every email contains an opt-out link. Entries are also deleted after a paid booking with the same address and when
+  the event is archived.
+- Addresses are not verified by a confirmation email.
 
-The existing `FLOHMARKT-<table number>` bank-transfer reference is preserved during
-a move because it may already have been communicated or used for a transfer.
-The edit page shows the current table and the original payment reference separately.
-New registrations continue to receive their original table-only reference.
+### Emails
 
-Saving an edit re-renders active, unsent emails with the current templates and
-updated booking details, including the recipient. Already sent or cancelled emails
-are not modified or resent, and no extra change-notification email is created.
-Admins must inform participants separately when needed. While an email job is
-leased to a worker, edits are refused until that job finishes or is recovered.
-Stale editor forms cannot overwrite a newer admin edit.
+| Email | Sent |
+|---|---|
+| **Zahlungsbestätigung** | When a payment is confirmed |
+| **Überweisungs-Hinweis** | Right after a booking by bank transfer |
+| **Zahlungserinnerung** | Once before the deadline, lead time configurable |
+| **Stornierung** | When an admin cancels and chooses to inform the participant |
+| **Ablauf der Reservierung** | When a bank-transfer deadline passes without payment |
+| **Warteliste** | When a table becomes free again |
 
-Expiry, payment finalization and reminder scheduling all use the individual
-extended deadline. Extending a deadline beyond the reminder window removes an
-unsent reminder so it can be queued at the new deadline; an already sent reminder
-is not sent a second time. Existing PayPal orders are reused. For an unresolved
-order creation, automatic retries stop after five hours and require manual review,
-since an extended hold can outlive PayPal's idempotency retention window.
+The editor lists the placeholders of each email, for example `{{name}}`, `{{tisch}}` or `{{iban}}`. The booking and
+opt-out links are added at the end if their placeholder is missing.
 
-Startup adds nullable `expires_at` and `create_attempted_at` fields plus an
-`edit_version` counter. Existing reservations keep their derived deadlines until
-an admin explicitly extends one. Back up the database before upgrading and stop
-old workers before starting the new version, so every worker uses the same
-individual-deadline logic.
+## Administration
 
-## Archiving an event and starting the next one
+### Bookings (`/admin`)
 
-Open `/admin/event` (**Archiv** in the admin navigation) to close the current
-flea market and start the next one. Registrations always belong to exactly one
-event; only the active event is shown on `/admin` and can be edited.
+- Filter by open payments, payments to check and cancellation requests.
+- Click a name or table number to open the details. There you can correct contact data, extend a deadline, move the
+  booking to another table, or cancel it.
+- Cancelled bookings can be restored from **Verlauf** as long as a table is free.
+- Moving a booking keeps price, voucher, deadline and payment reference. A different regular price has to be confirmed.
+- Changes update emails that are still waiting. Emails already sent are not repeated.
+- **Zahlung prüfen** marks money that arrived for an expired or cancelled booking. The app never refunds
+  automatically.
 
-Archiving does the following in a single transaction:
+### Participant list
 
-1. Pending, unpaid reservations are cancelled and their vouchers released, so no
-   reminder is sent for an event that is over. Unsent emails of that event are
-   cancelled. Paid bookings keep their status and stay readable in the archive.
-2. The event is stored with a snapshot of the content it ran with: public title
-   and info text, FAQ entries, floor plan file name, table positions, and totals
-   (registrations, paid bookings, revenue). The archive therefore stays readable
-   after the next event replaces all of it.
-3. All tables become free again, and a new active event is created.
+**Teilnehmerliste / PDF** opens a print view, **CSV für Excel** downloads a file. Both contain all active bookings by
+table number, the open amount, and empty columns for attendance and notes.
 
-A checkbox per item decides what is carried over into the new event; everything
-without a checkmark is reset:
+### Prices, vouchers and tables
 
-- **Lageplan** – the uploaded plan image
-- **Anordnung der Tische** – the `pos_x`/`pos_y` markers on the plan
-- **Seiteninhalt** – public page title and info text
-- **FAQ** – all question/answer pairs
-- **E-Mail-Texte** – the customized email templates
-- **Gutscheincodes** – the codes stay, their redemption counters start at zero
-  (unchecked by default, since codes are usually event-specific)
+- Any number of tariffs, public or only with a voucher code, for all or selected tables.
+- Every table has one public tariff. A voucher unlocks the tariff assigned to it, for example for members.
+- An optional fixed date closes booking and caps all new payment deadlines.
+- Price changes only affect new bookings.
+- Tables with a booking history can be deactivated but not deleted.
 
-Plan and positions are independent on purpose: a new plan image can reuse the
-existing table arrangement, and the existing plan can be reused with the tables
-placed differently. Registrations and table assignments are never carried over.
+### Archiving an event (`/admin/event`)
 
-The archive keeps its own copy of the plan image as
-`static/uploads/floorplan-event<id>.<ext>`, so uploading a new plan for the next
-event cannot overwrite the archived one. Include `static/uploads` in backups.
+Archiving closes the current event and starts the next one with all tables free. Checkboxes decide what is carried
+over: floor plan, table positions, page content, FAQ, email texts, vouchers, tariffs, payment deadline and tables.
 
-`/admin/event/<id>` shows an archived event with its plan, table arrangement,
-registrations and FAQ. Archived registrations are read-only: editing, releasing
-a table and confirming a bank transfer are refused, and releasing an archived
-booking can never free a table that now belongs to the new event. Deleting an
-archive is possible from `/admin/event` and permanently removes that event's
-registrations, email records, payment receipts and archived plan image.
+- Open reservations are cancelled without an email. Paid bookings stay readable in the archive.
+- The archive keeps its own copy of plan, prices, texts and totals, and is read-only.
+- Deleting an archive permanently removes its bookings and payment records.
 
-Startup adds an `events` table and a nullable `registrations.event_id` column.
-Existing databases receive one active event retroactively, dated to the oldest
-registration, and all existing registrations are assigned to it, so nothing
-disappears behind the archive filter after an upgrade.
+## Operation
 
+### Backup
 
-## Event prices, deadlines and table inventory
+Back up the database and the uploaded floor plans in `static/uploads`. Do not simply copy the live SQLite file. Use
+one of these instead:
 
-Configure business settings in the admin portal without restarting the container:
+- `sqlite3 /data/flohmarkt.db ".backup /backup/flohmarkt.db"`
+- [Litestream](https://litestream.io/)
+- volume snapshots
 
-- **Preise & Fristen** (`/admin/pricing`): any number of named tariffs, prices in
-  the configured currency, public or code-only access, active/inactive, and scope
-  covering all tables (including future additions) or selected tables. Each table
-  has one public tariff; a voucher unlocks its assigned code tariff. Prices must
-  be between 0.01 and 99,999.99, with at most two decimal places.
-- **Gutscheine**: assign a code tariff when creating individual or bulk codes.
-  Restricted tariffs are validated for the selected table on both preview and
-  reservation. Fixed/percentage discount rules are not part of this version.
-- **Preise & Fristen**: bank-transfer duration in hours or days, optionally capped
-  by a fixed deadline in Europe/Berlin time. The cap also closes new bookings and
-  caps PayPal's ten-minute hold. Existing bookings keep their stored deadlines;
-  individual extensions remain available.
-- **Tische & Lageplan**: add individual tables or ranges of up to 1,000, assign
-  public tariffs, change unused numbers, deactivate free tables, and remove
-  tables that have no booking history. Plan placement remains in the same page.
-  Counts are derived from the database; restarts never recreate deleted tables.
+### Updates
 
-A fresh installation starts without `PRICE`, `PRICE_STANDARD`, `PRICE_INTERNAL`,
-`SEPA_HOLD_HOURS` or `NUM_TABLES`. Public booking stays unavailable until a payment
-period and at least one active table are configured, and all active tables have
-valid public tariffs. Infrastructure settings such as `SECRET_KEY`, SMTP and
-PayPal credentials remain environment variables.
+1. Create a backup.
+2. Stop the old version before starting the new one, so that both never use the database at the same time.
+3. Keep the same `SECRET_KEY`.
 
-### Upgrading an existing installation
+Schema changes are applied automatically on start. When updating from a version that still read prices and tables from
+the environment, keep `PRICE_STANDARD`, `PRICE_INTERNAL`, `NUM_TABLES`, `SEPA_HOLD_HOURS` and `PAYMENT_METHODS` set for
+the first start. They are imported once and can be removed afterwards.
 
-On the first start after upgrading, an atomic, idempotent migration imports the
-existing environment values and table inventory into event configuration. Leave
-legacy environment values in place for this first start to preserve customized
-prices and deadlines; remove them after successful migration. If an existing
-installation has no legacy environment values, the former application defaults
-are used (standard 15.00, internal equal to standard, 48 hours), while existing
-tables are preserved. A new installation with legacy environment values is also
-supported. Once migrated, all subsequent starts ignore these environment values,
-even when they remain in the deployment or contain invalid values.
+### Before going live
 
-The migration freezes existing prices and derived deadlines. New bookings store
-tariff name and exact amounts in cents as well as the existing payment amount.
-Price changes between selection and submission require the visitor to review the
-new price. Moving an existing booking to a differently priced table requires an
-explicit confirmation to retain its agreed price; it does not charge or refund
-a difference automatically.
+Test a PayPal sandbox payment, a bank transfer with the GiroCode, and email delivery with the real configuration.
 
-When archiving and starting a new event, independently choose whether to copy
-**tariffs**, **payment duration**, and **table inventory**, alongside the existing
-content and plan options. A fixed cutoff is never copied. Table identities and
-pricing records are separate per event, so later renumbering cannot change old
-bookings. Copied vouchers are disabled if their tariff was not copied. Archives
-retain a snapshot of prices, deadlines and the complete table inventory.
+## Development
+
+| Path | Content |
+|---|---|
+| `app.py` | Entry point: database setup, routes, background thread |
+| `flohmarkt/` | Application code |
+| `flohmarkt/routes/` | Public, payment and admin endpoints |
+| `templates/`, `static/` | Interface |
+| `tests/` | Python and Node.js tests |
+| `docs/screenshots/` | Images for this README |
+
+Run the tests with:
+
+```bash
+pip install -r requirements.txt pytest
+npm install --prefix /tmp/ui-test jsdom
+NODE_PATH=/tmp/ui-test/node_modules python -m pytest -q
+node --test tests/test_frontend.cjs
+```
+
+They use temporary databases and mocked PayPal and SMTP calls. Without jsdom, the interface tests are skipped.
+`tests/app_modules.py` applies a monkeypatch to every module that uses the patched name.
+
+GitHub Actions runs the tests for every pull request. The image is only published after they pass.
+
+## Technical details
+
+### Bookings and payments
+
+- State changes run in short SQLite write transactions, so two visitors can never get the same table or the last use
+  of a voucher.
+- PayPal and SMTP calls run outside these transactions.
+- PayPal requests use stored idempotency keys. After a timeout, the app asks PayPal for the order state before trying
+  again.
+- Amount, currency and booking are checked before a payment counts. Browser and webhook can both confirm it, but the
+  table is booked only once.
+
+### Email queue
+
+- Emails are stored together with the event that causes them and sent in the background, checked every 30 seconds.
+- Failed deliveries are retried after 30 seconds, then with growing delays of up to one hour. The admin area shows
+  pending and failed emails.
+- A crash at the wrong moment can send an email twice, but never loses it.
+
+### Security
+
+- Signed session cookies with `HttpOnly` and `SameSite=Lax`
+- CSRF protection and rate limiting. Limits are counted per worker
+- PayPal webhooks are verified with PayPal before they are processed
+- Bookings are only accessible from the browser that created them or through their signed link
+
+## License
+
+[Apache License 2.0](LICENSE)
