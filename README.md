@@ -64,7 +64,8 @@ the routes and starts the background thread. The application code lives in the
 | `events` | Active event, tariffs, deadlines |
 | `bookings` | Table, voucher and payment state changes |
 | `paypal` | PayPal API calls |
-| `emails` | Templates and outbox delivery |
+| `emails` | Templates and outbox |
+| `mailer` | SMTP delivery |
 | `tasks` | Background loop and payment reminders |
 | `archive` | Event snapshots and archiving |
 | `routes/*` | Public, payment and admin endpoints |
@@ -133,11 +134,17 @@ hold.
 
 ## Editable emails
 
-Payment confirmations, SEPA notices, and payment reminders can be edited in `/admin/emails`, including subject and body, with
+Payment confirmations, SEPA notices, payment reminders, cancellations, and expiry notices can be edited in `/admin/emails`, including subject and body, with
 placeholders that get substituted at send time:
 
 - **Confirmation** (`{{name}}`, `{{tisch}}`, `{{preis}}`, `{{gutschein}}`)
 - **SEPA notice/reminder** (`{{name}}`, `{{tisch}}`, `{{preis}}`, `{{referenz}}`, `{{frist}}`)
+- **Cancellation** (`{{name}}`, `{{tisch}}`, `{{preis}}`, `{{grund}}`): sent when an admin
+  cancels a booking with "Teilnehmer per E-Mail informieren" checked. The line
+  containing `{{grund}}` is dropped when no reason is given.
+- **Expiry** (`{{name}}`, `{{tisch}}`, `{{preis}}`, `{{referenz}}`, `{{frist}}`): sent
+  automatically when a bank-transfer reservation expires unpaid. Expired PayPal holds
+  and reservations closed by archiving an event do not trigger an email.
 
 Deadlines are stored in UTC and displayed in `Europe/Berlin`, including
 daylight-saving time. Email subjects must be a single line.
