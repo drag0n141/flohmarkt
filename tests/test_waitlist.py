@@ -25,9 +25,13 @@ def book(mod, **extra):
     return response.json["registration_id"]
 
 
-def join(mod, email="warte@example.org"):
+def join(mod, email="warte@example.org", confirm=True):
     client, headers = client_for(mod)
-    return client.post("/api/waitlist", headers=headers, json={"email": email})
+    response = client.post("/api/waitlist", headers=headers, json={"email": email})
+    if confirm and response.status_code == 200:
+        with connect(mod) as db:
+            db.execute("UPDATE waitlist SET confirmed_at=created_at WHERE email=?", (email,))
+    return response
 
 
 def notify(mod):

@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 import requests
 
-from test_booking import mod, client_for, register, connect, get_reg, order_for  # noqa: F401
+from test_booking import admin_token, mod, client_for, register, connect, get_reg, order_for  # noqa: F401
 
 
 def check(client, headers, registration_id=1):
@@ -60,7 +60,7 @@ def test_recovery_reports_expiry_and_does_not_restore_archived_event(mod):
         db.execute('UPDATE registrations SET expires_at=?', ((mod.utcnow()-timedelta(minutes=1)).isoformat(),))
     assert client.get('/api/booking').json['booking']['status'] == 'cancelled'
     with client.session_transaction() as session:
-        session['is_admin'] = True
+        session["admin_session"] = admin_token(mod)
     client.post('/admin/event', headers=headers, data={'action':'archive','confirm':'yes','archive_name':'Previous'})
     assert client.get('/api/booking').json == {'booking': None}
     assert check(client, headers).status_code == 404
