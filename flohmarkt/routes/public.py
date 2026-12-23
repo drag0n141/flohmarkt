@@ -28,6 +28,7 @@ from ..events import (
 )
 from ..bookings import release_stale_holds, reserve_voucher
 from ..paypal import paypal_get_order
+from ..bank import transfer_details
 from ..emails import queue_email
 from .payments import paypal_unavailable, record_completed_order
 
@@ -249,6 +250,7 @@ def public_booking(reg, table_number):
         "expires_at": deadline_for(reg).replace(tzinfo=timezone.utc).isoformat(),
         "server_time": utcnow().replace(tzinfo=timezone.utc).isoformat(),
         "has_order": bool(reg["paypal_order_id"]),
+        "transfer": transfer_details(get_db(), reg),
     }
 
 

@@ -229,6 +229,17 @@ function setBooking(data) {
   clockOffset = Date.parse(data.server_time) - Date.now();
   clearInterval(countdownTimer);
 }
+function showTransfer(transfer) {
+  byId('transfer-details').hidden = !transfer;
+  byId('copy-iban-status').textContent = '';
+  if (!transfer) return;
+  byId('girocode').hidden = !transfer.qr_code;
+  if (transfer.qr_code) byId('girocode-image').src = transfer.qr_code;
+  byId('transfer-holder').textContent = transfer.holder;
+  byId('transfer-iban').textContent = transfer.iban;
+  byId('transfer-bic-row').hidden = !transfer.bic;
+  byId('transfer-bic').textContent = transfer.bic;
+}
 function showBooking(data, focus = true, renderPayment = true) {
   setBooking(data);
   const amount = money(data.price, data.currency);
@@ -248,6 +259,7 @@ function showBooking(data, focus = true, renderPayment = true) {
     byId('sepa-price-label').textContent = amount;
     byId('sepa-reference-label').value = data.reference;
     byId('sepa-deadline-label').textContent = data.deadline;
+    showTransfer(data.transfer);
     showStep('sepa-pending', focus);
   } else {
     byId('pay-table-label').textContent = String(data.table);
@@ -434,6 +446,14 @@ byId('copy-reference').addEventListener('click', async () => {
   } catch (_) {
     input.focus(); input.select();
     byId('copy-status').textContent = 'Bitte kopiere den markierten Verwendungszweck über das Kopiermenü deines Geräts.';
+  }
+});
+byId('copy-iban').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(byId('transfer-iban').textContent.replaceAll(' ', ''));
+    byId('copy-iban-status').textContent = 'IBAN kopiert.';
+  } catch (_) {
+    byId('copy-iban-status').textContent = 'Bitte markiere und kopiere die IBAN von Hand.';
   }
 });
 document.querySelectorAll('[data-new-booking]').forEach(button => button.addEventListener('click', async () => {

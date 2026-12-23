@@ -26,8 +26,9 @@
     <div class="card form-card email-panel" id="email-sepa" aria-labelledby="tab-sepa">
       <h2>Überweisungs-Hinweis</h2>
       <p class="hint">Wird sofort nach der Reservierung verschickt, wenn „Überweisung“ als
-        Zahlungsart gewählt wurde. Hier gehören die Bankdaten (IBAN/BIC/Kontoinhaber) fest in
-        den Text – sie sind nirgendwo sonst hinterlegt. Verfügbare Platzhalter:
+        Zahlungsart gewählt wurde. Die Bankdaten kommen über
+        <code>{{ '{{kontoinhaber}}' }}</code>, <code>{{ '{{iban}}' }}</code> und <code>{{ '{{bic}}' }}</code> aus der
+        <a href="{{ url_for('admin_bank') }}">Bankverbindung</a>. Weitere Platzhalter:
         <code>{{ '{{name}}' }}</code>, <code>{{ '{{tisch}}' }}</code>, <code>{{ '{{preis}}' }}</code>,
         <code>{{ '{{referenz}}' }}</code> (Verwendungszweck), <code>{{ '{{frist}}' }}</code>
         (Zahlungsfrist, aktuell {{ sepa_hold_hours }} Stunden ab Reservierung – einstellbar unter <a href="{{ url_for('admin_pricing') }}">Preise & Fristen</a>),

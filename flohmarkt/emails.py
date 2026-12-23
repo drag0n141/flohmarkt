@@ -9,6 +9,7 @@ from .mailer import deliver_email
 from .database import get_setting, write_transaction
 from .events import display_deadline, reminder_due, reminder_lead
 from .links import booking_url
+from .bank import bank_account
 
 DEFAULT_CONFIRMATION_SUBJECT = "Bestätigung: Tisch {{tisch}} beim Flohmarkt"
 DEFAULT_CONFIRMATION_BODY = """Hallo {{name}},
@@ -31,9 +32,9 @@ Verwendungszweck: {{referenz}}
 
 Bitte überweise den Betrag bis spätestens {{frist}} an:
 
-IBAN: <bitte im Admin-Bereich unter E-Mail-Texte eintragen>
-BIC: <bitte eintragen>
-Kontoinhaber: <bitte eintragen>
+Kontoinhaber: {{kontoinhaber}}
+IBAN: {{iban}}
+BIC: {{bic}}
 
 Geht die Zahlung nicht rechtzeitig bei uns ein, wird die Reservierung automatisch storniert.
 
@@ -109,6 +110,7 @@ def render_registration_email(db, kind, reg):
     if link and kind in LINK_KINDS and "{{link}}" not in body:
         body += "\n\nDeine Buchung ansehen: {{link}}"
     reason = reg["cancel_reason"]
+    account = bank_account(db) or {}
     if not reason:
         body = re.sub(r"(?m)^\{\{grund\}\}[ \t]*\r?\n(?:\r?\n)?", "", body)
     values = dict(
@@ -119,6 +121,9 @@ def render_registration_email(db, kind, reg):
         referenz=reg["payment_reference"] or "",
         frist=display_deadline(reg),
         link=link,
+        kontoinhaber=account.get("holder") or "–",
+        iban=account.get("iban") or "–",
+        bic=account.get("bic") or "–",
         grund=f"Grund: {reason}" if reason else "",
     )
     return render_email_template(subject, **values), render_email_template(body, **values)

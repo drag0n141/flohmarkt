@@ -1,0 +1,22 @@
+{% extends "admin_base.html" %}
+{% block title %}Admin – Bankverbindung{% endblock %}
+{% block heading %}Bankverbindung{% endblock %}
+{% block content %}
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+<div class="card form-card">
+  <h2>Konto für Überweisungen</h2>
+  <p class="hint">Wer per Überweisung bucht, sieht diese Daten nach der Reservierung zusammen mit
+    einem GiroCode, der Empfänger, Betrag und Verwendungszweck in die Banking-App übernimmt. In
+    den <a href="{{ url_for('admin_emails') }}">E-Mail-Texten</a> stehen sie als
+    <code>{{ '{{kontoinhaber}}' }}</code>, <code>{{ '{{iban}}' }}</code> und
+    <code>{{ '{{bic}}' }}</code> bereit. Bereits fest eingetragene Bankdaten dort bitte ersetzen,
+    damit überall dasselbe Konto steht. Zum Abschalten alle Felder leeren.</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Kontoinhaber<input name="holder" value="{{ values.holder }}" maxlength="70" autocomplete="off"></label>
+    <label>IBAN<input name="iban" value="{{ values.iban }}" maxlength="42" autocomplete="off" spellcheck="false"></label>
+    <label>BIC (optional)<input name="bic" value="{{ values.bic }}" maxlength="11" autocomplete="off" spellcheck="false"></label>
+    <div class="form-actions"><button type="reset" class="secondary">Zurücksetzen</button><button type="submit">Speichern</button></div>
+  </form>
+</div>
+{% endblock %}

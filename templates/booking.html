@@ -31,6 +31,16 @@
       {% if reg.payment_method == 'sepa' and reg.status == 'pending' and not reg.payment_review %}<div><dt>Verwendungszweck</dt><dd>{{ reg.payment_reference }}</dd></div>{% endif %}
       <div class="summary-total"><dt>{{ 'Bezahlt' if reg.status == 'paid' else 'Betrag' }}</dt><dd>{{ reg.price|admin_money }} {{ currency }}</dd></div>
     </dl></div>
+    {% if transfer %}
+    <div class="transfer-details">
+      {% if transfer.qr_code %}<figure class="girocode"><img src="{{ transfer.qr_code }}" alt="GiroCode für die Überweisung" width="200" height="200"><figcaption>Mit der Banking-App scannen</figcaption></figure>{% endif %}
+      <dl>
+        <div><dt>Kontoinhaber</dt><dd>{{ transfer.holder }}</dd></div>
+        <div><dt>IBAN</dt><dd>{{ transfer.iban }}</dd></div>
+        {% if transfer.bic %}<div><dt>BIC</dt><dd>{{ transfer.bic }}</dd></div>{% endif %}
+      </dl>
+    </div>
+    {% endif %}
   </section>
 
   {% if reg.status in ('pending', 'paid') %}

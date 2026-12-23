@@ -97,7 +97,12 @@
     <div class="booking-summary"><dl><div><dt>Tisch</dt><dd id="sepa-table-label"></dd></div><div><dt>Reserviert bis</dt><dd id="sepa-deadline-label"></dd></div><div><dt>Zahlungsart</dt><dd>Überweisung</dd></div><div class="summary-total"><dt>Zu überweisen</dt><dd id="sepa-price-label"></dd></div></dl></div>
     <label class="reference-label" for="sepa-reference-label">Verwendungszweck</label>
     <div class="copy-reference"><input id="sepa-reference-label" readonly><button type="button" id="copy-reference" class="secondary">Kopieren</button></div><p id="copy-status" role="status" class="hint"></p>
-    <p>Die Bankverbindung und alle Details werden dir per E-Mail zugeschickt. Bitte verwende bei der Überweisung genau den angezeigten Verwendungszweck.</p>
+    <div id="transfer-details" class="transfer-details" hidden>
+      <figure id="girocode" class="girocode" hidden><img id="girocode-image" alt="GiroCode für die Überweisung" width="200" height="200"><figcaption>Mit der Banking-App scannen, dann sind alle Angaben ausgefüllt.</figcaption></figure>
+      <dl><div><dt>Kontoinhaber</dt><dd id="transfer-holder"></dd></div><div><dt>IBAN</dt><dd><span id="transfer-iban"></span> <button type="button" id="copy-iban" class="secondary small">Kopieren</button></dd></div><div id="transfer-bic-row"><dt>BIC</dt><dd id="transfer-bic"></dd></div></dl>
+      <p id="copy-iban-status" role="status" class="hint"></p>
+    </div>
+    <p>Die Bankverbindung und alle Details werden dir auch per E-Mail zugeschickt. Bitte verwende bei der Überweisung genau den angezeigten Verwendungszweck.</p>
     <p class="hint">Falls keine E-Mail ankommt, prüfe deinen Spam-Ordner und kontaktiere gegebenenfalls den Veranstalter. Sobald deine Zahlung bestätigt ist, ist dein Tisch verbindlich gebucht. Ohne rechtzeitige Zahlung wird die Reservierung aufgehoben.</p>
     <p id="sepa-error" class="error" role="alert"></p>
     <div class="booking-form-actions"><button type="button" class="secondary" data-new-booking>Weiteren Tisch auswählen</button><button type="button" id="check-sepa">Buchungsstatus prüfen</button></div>

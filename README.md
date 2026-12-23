@@ -66,6 +66,7 @@ the routes and starts the background thread. The application code lives in the
 | `paypal` | PayPal API calls |
 | `emails` | Templates and outbox |
 | `mailer` | SMTP delivery |
+| `bank` | Bank account and GiroCode |
 | `links` | Signed links for emails |
 | `tasks` | Background loop and payment reminders |
 | `archive` | Event snapshots and archiving |
@@ -123,7 +124,7 @@ are enabled — see above). Bank transfer:
 2. Queues an email for background delivery with the bank details, amount, and a payment
    reference (`FLOHMARKT-<table number>`) so incoming transfers can be
    matched — see **Editable emails** below for where those bank details
-   (IBAN/BIC/account holder) actually live.
+   (IBAN/BIC/account holder) are configured.
 3. Requires an admin to manually confirm the incoming payment in `/admin`
    (button "Zahlungseingang erfassen"). Confirming an active reservation
    books the table and queues a confirmation email. A payment for an expired
@@ -151,9 +152,13 @@ placeholders that get substituted at send time:
 Deadlines are stored in UTC and displayed in `Europe/Berlin`, including
 daylight-saving time. Email subjects must be a single line.
 
-There is no separate config for the bank account details — they're just
-part of the SEPA email text, so put the real IBAN/BIC/account holder into
-that template before enabling bank transfer as an option. Sensible
+The bank account is configured once under **Bankverbindung** (`/admin/bank`). After a
+transfer booking, visitors see it on the page together with a GiroCode (EPC QR code)
+containing recipient, amount and payment reference. Templates access it through
+`{{kontoinhaber}}`, `{{iban}}` and `{{bic}}`. Customized templates from earlier versions
+may still contain hard-coded bank details; replace them so that both sources match. The
+GiroCode requires `CURRENCY=EUR`. Without a configured account no bank details are
+shown on the page, so enter it before offering bank transfers. Sensible
 defaults are used until something is saved via the admin page.
 
 ## PayPal webhook (optional but recommended)
