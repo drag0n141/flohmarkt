@@ -1,11 +1,14 @@
-name: Build and Push Image
+name: Test, Build and Push Image
 
 on:
+  pull_request:
   push:
     branches: [master]
     paths:
+      - ".github/workflows/docker-publish.yml"
       - "Dockerfile"
       - "app.py"
+      - "flohmarkt/**"
       - "requirements.txt"
       - "templates/**"
       - "static/**"
@@ -13,11 +16,43 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt pytest
+          npm install --prefix "$RUNNER_TEMP/ui-test" jsdom
+
+      - name: Python tests
+        run: NODE_PATH="$RUNNER_TEMP/ui-test/node_modules" python -m pytest -q
+
+      - name: Frontend tests
+        run: |
+          node --check static/app.js
+          node --check static/admin_floorplan.js
+          node --test tests/test_frontend.cjs
+
+  build:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
 
