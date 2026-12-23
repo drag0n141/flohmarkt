@@ -10,7 +10,6 @@ from .config import (
     DB_PATH,
     DEFAULT_EVENT_NAME,
     DEFAULT_REMINDER_HOURS,
-    ENABLED_PAYMENT_METHODS,
     HOLD_MINUTES,
 )
 from .utils import bounded_int, money_cents, utcnow
@@ -77,8 +76,7 @@ def init_db():
         )
         """)
     db.execute(
-        "INSERT OR IGNORE INTO settings (key, value) VALUES ('payment_methods', ?)",
-        (",".join(ENABLED_PAYMENT_METHODS),),
+        "INSERT OR IGNORE INTO settings (key, value) VALUES ('payment_methods', 'sepa')"
     )
     # Migration for existing databases with an older schema
     table_cols = [r[1] for r in db.execute("PRAGMA table_info(tables)").fetchall()]

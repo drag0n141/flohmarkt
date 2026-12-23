@@ -27,11 +27,12 @@ def mod(tmp_path, monkeypatch):
     app = AppModules()
     monkeypatch.setattr(app, "DB_PATH", str(tmp_path / "bookings.db"))
     monkeypatch.setattr(app, "SMTP_HOST", "")
-    monkeypatch.setattr(app, "ENABLED_PAYMENT_METHODS", ["paypal", "sepa"])
     monkeypatch.setattr(app, "ADMIN_PASSWORD", "test-admin")
     app.app.config.update(TESTING=True, SESSION_COOKIE_SECURE=False, WTF_CSRF_ENABLED=True)
     app.limiter.enabled = False
     app.init_db()
+    with sqlite3.connect(tmp_path / "bookings.db") as db:
+        db.execute("UPDATE settings SET value='paypal,sepa' WHERE key='payment_methods'")
     return app
 
 

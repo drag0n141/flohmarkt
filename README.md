@@ -55,7 +55,7 @@ source venv/bin/activate
 pip install -r requirements.txt
 
 export SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_hex(32))")
-export ADMIN_PASSWORD=demo SESSION_COOKIE_SECURE=false PAYMENT_METHODS=sepa
+export ADMIN_PASSWORD=demo SESSION_COOKIE_SECURE=false
 python app.py
 ```
 
@@ -95,7 +95,7 @@ Then open <http://localhost:5000/admin> and follow [First setup](#first-setup). 
 
 Booking stays closed until tables, prices and a payment deadline exist. In the admin area:
 
-1. **Preise & Fristen:** choose the payment methods, set the payment deadline and create a public tariff.
+1. **Preise & Fristen:** choose the payment methods (only bank transfer is active at first), set the payment deadline and create a public tariff.
 2. **Tische & Lageplan:** add tables, assign the tariff, and optionally upload a plan and place the tables on it.
 3. **Bankverbindung:** enter the account for bank transfers.
 4. **Seiteninhalt** and **FAQ:** describe the event.
@@ -139,7 +139,6 @@ itself is managed in the admin area and takes effect without a restart.
 | Variable | Default | Description |
 |---|---|---|
 | `CURRENCY` | `EUR` | ISO currency code. The GiroCode needs `EUR` |
-| `PAYMENT_METHODS` | `paypal,sepa` | Only read on the first start, afterwards managed under **Preise & Fristen** |
 | `DB_PATH` | `/data/flohmarkt.db` (image) | SQLite file |
 | `SESSION_COOKIE_SECURE` | `true` | Set to `false` for local use without HTTPS |
 | `FLASK_DEBUG` | `false` | Debug mode for `python app.py` |
@@ -248,8 +247,9 @@ one of these instead:
 3. Keep the same `SECRET_KEY`.
 
 Schema changes are applied automatically on start. When updating from a version that still read prices and tables from
-the environment, keep `PRICE_STANDARD`, `PRICE_INTERNAL`, `NUM_TABLES`, `SEPA_HOLD_HOURS` and `PAYMENT_METHODS` set for
-the first start. They are imported once and can be removed afterwards.
+the environment, keep `PRICE_STANDARD`, `PRICE_INTERNAL`, `NUM_TABLES` and `SEPA_HOLD_HOURS` set for the first start. They
+are imported once and can be removed afterwards. Payment methods are not imported: only bank transfer is active until you
+enable PayPal under **Preise & Fristen**.
 
 ### Before going live
 

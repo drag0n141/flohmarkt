@@ -35,23 +35,6 @@ if PUBLIC_URL and not PUBLIC_URL.startswith(("https://", "http://")):
 
 PAYPAL_WEBHOOK_ID = os.environ.get("PAYPAL_WEBHOOK_ID", "")
 
-# Which payment methods are offered, e.g. "paypal,sepa" or just "sepa".
-# Unknown entries are ignored; an empty/invalid result falls back to both.
-_VALID_PAYMENT_METHODS = ("paypal", "sepa")
-_payment_methods_raw = [
-    m.strip().lower()
-    for m in os.environ.get("PAYMENT_METHODS", "paypal,sepa").split(",")
-    if m.strip()
-]
-ENABLED_PAYMENT_METHODS = [m for m in _payment_methods_raw if m in _VALID_PAYMENT_METHODS]
-# De-duplicate while preserving order (in case of "paypal,paypal").
-ENABLED_PAYMENT_METHODS = list(dict.fromkeys(ENABLED_PAYMENT_METHODS))
-if not ENABLED_PAYMENT_METHODS:
-    print(
-        f"[config] PAYMENT_METHODS={os.environ.get('PAYMENT_METHODS')!r} is empty/invalid – falling back to paypal,sepa."
-    )
-    ENABLED_PAYMENT_METHODS = ["paypal", "sepa"]
-
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UPLOAD_FOLDER = os.path.join(BASE_DIR, "static", "uploads")
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}

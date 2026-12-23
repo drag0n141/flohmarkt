@@ -60,15 +60,14 @@ def test_open_paypal_reservation_can_still_be_paid(ready):
     assert "paypal.com/sdk" not in client_for(ready)[0].get("/").text
 
 
-def test_environment_is_only_imported_once(ready, monkeypatch):
-    save(ready, "sepa")
-    monkeypatch.setattr(ready, "ENABLED_PAYMENT_METHODS", ["paypal"])
+def test_new_installations_start_with_bank_transfer(ready):
+    save(ready, "paypal")
     ready.init_db()
-    assert enabled(ready) == ["sepa"]
+    assert enabled(ready) == ["paypal"]
     with connect(ready) as db:
         db.execute("DELETE FROM settings WHERE key='payment_methods'")
     ready.init_db()
-    assert enabled(ready) == ["paypal"]
+    assert enabled(ready) == ["sepa"]
 
 
 def test_selection_survives_archiving(ready):
