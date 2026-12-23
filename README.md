@@ -68,6 +68,7 @@ the routes and starts the background thread. The application code lives in the
 | `mailer` | SMTP delivery |
 | `bank` | Bank account and GiroCode |
 | `links` | Signed links for emails |
+| `waitlist` | Waitlist entries and notifications |
 | `tasks` | Background loop and payment reminders |
 | `archive` | Event snapshots and archiving |
 | `routes/*` | Public, payment and admin endpoints |
@@ -145,6 +146,7 @@ placeholders that get substituted at send time:
 - **Cancellation** (`{{name}}`, `{{tisch}}`, `{{preis}}`, `{{grund}}`): sent when an admin
   cancels a booking with "Teilnehmer per E-Mail informieren" checked. The line
   containing `{{grund}}` is dropped when no reason is given.
+- **Waitlist** (`{{anzahl}}`, `{{link}}`, `{{abmelden}}`)
 - **Expiry** (`{{name}}`, `{{tisch}}`, `{{preis}}`, `{{referenz}}`, `{{frist}}`): sent
   automatically when a bank-transfer reservation expires unpaid. Expired PayPal holds
   and reservations closed by archiving an event do not trigger an email.
@@ -160,6 +162,19 @@ may still contain hard-coded bank details; replace them so that both sources mat
 GiroCode requires `CURRENCY=EUR`. Without a configured account no bank details are
 shown on the page, so enter it before offering bank transfers. Sensible
 defaults are used until something is saved via the admin page.
+
+## Waitlist
+
+When every active table is held or booked, visitors can leave their email address.
+This requires `SMTP_HOST` and `PUBLIC_URL`. Once a table becomes free, the background
+task emails everyone on the list; whoever books first gets the table. Everyone is
+notified once per sold-out phase and at most every six hours, so short PayPal holds
+do not cause repeated emails. A message still waiting for delivery is dropped when all
+tables are taken again.
+
+Every message contains a signed opt-out link. Entries are deleted on opt-out, after a
+paid booking with the same address, by an admin (`/admin/waitlist`), and when the event
+is archived. Addresses are not verified by a confirmation email.
 
 ## Privacy notice and imprint
 

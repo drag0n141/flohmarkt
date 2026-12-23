@@ -7,7 +7,7 @@ from .web import app
 from .utils import utcnow
 from .mailer import deliver_email
 from .database import get_setting, write_transaction
-from .events import display_deadline, reminder_due, reminder_lead
+from .events import display_deadline, free_table_count, reminder_due, reminder_lead
 from .links import booking_url
 from .bank import bank_account
 
@@ -74,12 +74,24 @@ Bitte überweise den Betrag jetzt nicht mehr. Falls du bereits überwiesen hast,
 
 Wenn noch Tische frei sind, kannst du gerne neu buchen."""
 
+DEFAULT_WAITLIST_SUBJECT = "Es ist wieder ein Tisch beim Flohmarkt frei"
+DEFAULT_WAITLIST_BODY = """Hallo,
+
+du stehst auf der Warteliste für den Flohmarkt. Gerade ist wieder etwas frei geworden (freie Tische: {{anzahl}}).
+
+Hier kannst du buchen: {{link}}
+
+Diese Nachricht geht an alle auf der Warteliste. Wer zuerst bucht, bekommt den Tisch.
+
+Von der Warteliste abmelden: {{abmelden}}"""
+
 EMAIL_TEMPLATE_DEFAULTS = {
     "confirmation": (DEFAULT_CONFIRMATION_SUBJECT, DEFAULT_CONFIRMATION_BODY),
     "sepa": (DEFAULT_SEPA_SUBJECT, DEFAULT_SEPA_BODY),
     "reminder": (DEFAULT_REMINDER_SUBJECT, DEFAULT_REMINDER_BODY),
     "cancelled": (DEFAULT_CANCELLED_SUBJECT, DEFAULT_CANCELLED_BODY),
     "expired": (DEFAULT_EXPIRED_SUBJECT, DEFAULT_EXPIRED_BODY),
+    "waitlist": (DEFAULT_WAITLIST_SUBJECT, DEFAULT_WAITLIST_BODY),
 }
 
 
@@ -176,6 +188,13 @@ def process_email_outbox(db, limit=20):
                 if not reminder_due(db, reg):
                     db.execute("DELETE FROM email_outbox WHERE id=?", (row["id"],))
                     continue
+            if row["kind"].startswith("waitlist-") and not free_table_count(db):
+                db.execute("DELETE FROM email_outbox WHERE id=?", (row["id"],))
+                db.execute(
+                    "UPDATE waitlist SET armed=1, notified_at=NULL WHERE id=?",
+                    (int(row["kind"].split("-")[1]),),
+                )
+                continue
             db.execute(
                 "UPDATE email_outbox SET lease_token=?, locked_until=?, attempts=attempts+1 WHERE id=?",
                 (token, now + 300, row["id"]),
